@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0;overflow:hidden;background:#06100f;color:#e8e2c8;font:16px system-ui,sans-serif}canvas{display:block;touch-action:none}
 #shop button{min-width:44px;min-height:44px;font-size:15px}#ui{position:fixed;left:16px;top:16px;right:16px}button{font:600 18px system-ui;padding:12px 24px;margin:8px 8px 0 0}</style></head><body>
-<div id="ui"><b id="hud">Connecting…</b><br>VR: push off the floor and walls with your hands. Right stick turns.<br>Screen: drag down with left or right mouse button.<br><button id="vr" hidden>Enter VR</button><button id="mic">Turn on voice</button><button id="mode">Switch mode</button><button id="open">Shop</button> <label><input type="checkbox" id="gore" checked> Gore</label><div id="coins"></div><div id="shop" hidden></div></div>
+<div id="ui"><b id="hud">Connecting…</b><br>VR: push off the floor and walls with your hands. Right stick turns.<br>Screen: drag down with left or right mouse button.<br><button id="vr" hidden>Enter VR</button><button id="mic">Turn on voice</button><button id="mode">Switch mode</button><button id="open">Shop</button><button id="visit">Store map</button> <label><input type="checkbox" id="gore" checked> Gore</label><div id="coins"></div><div id="shop" hidden></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/map.js"></script>
 <script>
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),$=id=>document.getElementById(id);
@@ -14,13 +14,36 @@ scene.add(new THREE.AmbientLight(0x35605a,.5));
 const lamp=new THREE.PointLight(0xffe6b0,1.2,22);scene.add(lamp);
 const mat=c=>new THREE.MeshLambertMaterial({color:c}),glow=c=>new THREE.MeshBasicMaterial({color:c});
 function box(w,h,d,m,x,y,z,p=scene){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b}
-box(60,1,60,mat(0x243b36),28,-.5,28);
-find("#").forEach(([x,z],i)=>{box(S,5,S,mat([0x2f5149,0x3b5a4a,0x4a4a3a][i%3]),x,2.5,z);box(S+.05,.15,S+.05,mat(0x6b4a2a),x,1.6,z)});
+function skin(base,kind,rx=1,ry=1){const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");g.fillStyle=base;g.fillRect(0,0,256,256);
+ for(let i=0;i<2500;i++){g.fillStyle=Math.random()<.5?"#0002":"#fff1";g.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*3,2+Math.random()*3)}
+ g.fillStyle="#0007";if(kind=="brick")for(let y=0;y<256;y+=32){g.fillRect(0,y,256,3);for(let x=(y/32%2)*32;x<256;x+=64)g.fillRect(x,y,3,32)}
+ if(kind=="slab"){g.fillRect(0,0,256,3);g.fillRect(0,0,3,256)}if(kind=="plank")for(let x=0;x<256;x+=42)g.fillRect(x,0,3,256);
+ if(kind=="brick"||kind=="slab")for(let i=0;i<9;i++){const x=Math.random()*256,h=40+Math.random()*150,d=g.createLinearGradient(0,0,0,h);d.addColorStop(0,"#1b2a12aa");d.addColorStop(1,"#1b2a1200");g.fillStyle=d;g.fillRect(x,0,4+Math.random()*14,h)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return new THREE.MeshLambertMaterial({map:t})}
+box(60,1,60,skin("#4a524e","slab",15,15),28,-.5,28);box(60,.5,60,skin("#33383a","slab",15,15),28,5.25,28);
+const bricks=[skin("#6a5248","brick"),skin("#59625c","brick"),skin("#66635a","slab")],rust=mat(0x7a4a2a),water=new THREE.MeshLambertMaterial({color:0x1c4a52,transparent:true,opacity:.6});
+find("#").forEach(([x,z],i)=>{box(S,5,S,bricks[i%3],x,2.5,z);if(i%3==0){const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,S,8),rust);p.rotation.z=Math.PI/2;p.position.set(x,4.2,z+S/2+.15);scene.add(p)}});
+find(".").forEach(([x,z],i)=>{if(i%7==3){const p=new THREE.Mesh(new THREE.CircleGeometry(.7+i%3*.4,18),water);p.rotation.x=-Math.PI/2;p.position.set(x,.012,z);scene.add(p)}
+ if(i%6==0){box(.04,.5,.04,rust,x,4.75,z);box(.5,.15,.5,glow(0xffd990),x,4.45,z)}});
 const start=find("R")[0];box(2,.06,2,glow(0x58e0b0),start[0],.03,start[1]);
 const bars=find("G").map(([x,z])=>box(.9,.35,.45,glow(0xf2b632),x,.5,z));
-function makeBeast(){const beast=new THREE.Group();scene.add(beast);
-box(1.4,2.2,.9,mat(0x0c0f10),0,2,0,beast);box(.9,.8,.8,mat(0x0c0f10),0,3.4,0,beast);
-for(const s of[-1,1]){box(.35,2.8,.35,mat(0x0c0f10),s,1.5,0,beast);box(.18,.1,.05,glow(0xff5a3c),s*.2,3.5,.43,beast)}return beast}
+function makeBeast(){const root=new THREE.Group(),body=new THREE.Group();scene.add(root);root.add(body);
+ const hide=mat(0x2a2024),bone=mat(0xcfc6a8),eye=glow(0xff3b1c),gum=mat(0x5a1014);
+ const ball=(r,m,x,y,z,p,sx=1,sy=1,sz=1)=>{const b=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);b.position.set(x,y,z);b.scale.set(sx,sy,sz);p.add(b);return b};
+ const spike=(x,y,z,h,p,rx=0)=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.08,h,6),bone);c.position.set(x,y,z);c.rotation.x=rx;p.add(c)};
+ const limb=(x,y,len,w)=>{const g=new THREE.Group();g.position.set(x,y,0);body.add(g);ball(w,hide,0,-len*.25,0,g,1,len*.3/w,1);ball(w*.8,hide,0,-len*.72,.08,g,1,len*.34/w,1);for(const k of[-1,0,1])spike(k*.1,-len-.05,.2,.35,g,2);return g};
+ ball(.7,hide,0,2.3,0,body,1,1.25,.75);ball(.4,hide,0,1.5,0,body);
+ for(let i=0;i<5;i++)spike(0,3.05-i*.32,-.5-Math.sin(i)*.05,.55,body,-1.2);
+ for(let i=0;i<3;i++)for(const k of[-1,1])box(.4,.06,.08,bone,k*.25,2.55-i*.24,.5,body);
+ const head=new THREE.Group();head.position.set(0,3.25,.35);body.add(head);ball(.42,hide,0,0,0,head,1,.85,1);
+ for(const k of[-1,1]){ball(.085,eye,k*.17,.07,.37,head);spike(k*.3,.45,0,.6,head)}
+ const jaw=new THREE.Group();jaw.position.set(0,-.18,.1);head.add(jaw);box(.45,.12,.4,hide,0,-.08,.15,jaw);box(.38,.02,.32,gum,0,-.01,.17,jaw);
+ for(let i=-2;i<=2;i++){spike(i*.08,.06,.33,.14,jaw);spike(i*.08,-.17,.38,.14,head,Math.PI)}
+ root.u={body,head,jaw,arms:[limb(-.8,2.9,2.6,.18),limb(.8,2.9,2.6,.18)],legs:[limb(-.35,1.5,1.4,.22),limb(.35,1.5,1.4,.22)],t:0,sp:0,last:V()};return root}
+function animate(m,dt,near){const u=m.u,moved=Math.hypot(m.position.x-u.last.x,m.position.z-u.last.z);u.last.copy(m.position);
+ u.sp+=(Math.min(6,moved/dt)-u.sp)*Math.min(1,dt*5);u.t+=dt*(1.5+u.sp*2.2);const w=Math.sin(u.t),a=Math.min(1,u.sp/3);
+ u.legs.forEach((l,i)=>l.rotation.x=(i?-w:w)*.8*a);u.arms.forEach((l,i)=>{l.rotation.x=(i?w:-w)*.9*a-(near?1.3:.15);l.rotation.z=(i?1:-1)*(.12+Math.sin(u.t*.5)*.05)});
+ u.body.position.y=Math.abs(Math.cos(u.t))*.18*a;u.body.rotation.x=.12+.18*a;u.head.rotation.z=Math.sin(u.t*.4)*.18;u.jaw.rotation.x=near?.45+Math.sin(u.t*6)*.3:.1+Math.sin(u.t*.7)*.08}
 const beast=makeBeast(),killer=makeBeast();killer.scale.setScalar(.7);killer.visible=false;
 const others={};
 // Text panel that also shows inside the headset
@@ -64,10 +87,6 @@ const tx=o=>ws.readyState==1&&ws.send(JSON.stringify(o));$("mode").onclick=()=>t
 const pads=[];
 function label(t,x,y,z){const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getContext("2d");g.fillStyle="#fff";g.font="bold 34px system-ui";g.textAlign="center";g.fillText(t,128,44);const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));p.scale.set(1.4,.35,1);p.position.set(x,y,z);scene.add(p)}
 const pad=(m,x,y,z,go)=>pads.push({b:box(.5,.5,.5,m,x,y,z),go,on:false});
-// Shop wall: slap a block to buy or wear a hat, or to change color
-label("HAT SHOP",7,2.6,2.4);
-HATS.forEach(([n,c],i)=>{const x=3+i*1.8;pad(mat(0x6b4a2a),x,.55,2.4,()=>pick(i));const h=makeHat(i);h.scale.setScalar(1.6);h.position.set(x,1,2.4);scene.add(h);label(c?`${n} ${c}`:n,x,1.65,2.4)});
-label("FREE COLORS",2.5,1.7,7);COLORS.forEach((c,i)=>pad(glow(c),2.35,.6,3.2+i*.9,()=>paint(c)));
 pad(glow(0x8a4fd0),13.4,.7,6,()=>tx({t:"mode"}));label("GAME MODE",13.4,1.4,6);
 // Player model: rounded ape with stretchy arms
 function makeApe(){const body=new THREE.Group(),fur=mat(save.color),skin=mat(0xd9b38c),black=glow(0x08080a);
@@ -85,6 +104,20 @@ const bits=[];const red=glow(0x9e0b0b);
 function splat(x,z){if(!$("gore").checked)return;for(let i=0;i<40;i++){const b=box(.15,.15,.15,red,x,1,z);b.v=V(Math.random()*6-3,Math.random()*5,Math.random()*6-3);bits.push(b)}
  while(bits.length>200)scene.remove(bits.shift())}
 const hands=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),mine);m.scale.set(1,.75,1.15);scene.add(m);return m});
+// Store map: a separate room far from the bunker
+const SX=200,wall=(x,z)=>x>150?!(x>SX&&x<SX+16&&z>0&&z<14):solid(x,z);
+box(16,1,14,skin("#8a6238","plank",6,5),SX+8,-.5,7);
+const paper=skin("#3d5a70","slab",5,2);[[8,0,16,.4],[8,14,16,.4],[0,7,.4,14],[16,7,.4,14]].forEach(([x,z,w,d])=>box(w,5,d,paper,SX+x,2.5,z));
+for(const x of[4,12]){const l=new THREE.PointLight(0xfff0d0,.9,16);l.position.set(SX+x,4,6);scene.add(l)}
+function pose(a,yaw){a.hands.forEach((h,i)=>{h.rotation.y=yaw;const from=V(i?.3:-.3,-.38,0).applyAxisAngle(UP,yaw).add(a.body.position),arm=a.arms[i];arm.position.copy(from).add(h.position).multiplyScalar(.5);arm.scale.z=Math.max(.01,from.distanceTo(h.position));arm.lookAt(h.position)})}
+function dummy(x,z,hat,color){const a=makeApe();a.fur.color.set(color);a.body.position.set(x,1.7,z);a.body.rotation.y=Math.PI;a.hands.forEach((h,i)=>h.position.set(x+(i?-.55:.55),.9,z+.2));pose(a,Math.PI);const t=makeHat(hat);t.position.y=.25;a.body.add(t)}
+label("SUMP STORE",SX+8,3.8,1);
+HATS.forEach(([n,c],i)=>{const x=SX+2+i*2.4;dummy(x,2,i,COLORS[i]);pad(mat(0x6b4a2a),x,.55,3.4,()=>pick(i));label(c?`${n} ${c}`:n,x,2.7,2)});
+label("FREE COLORS",SX+1.5,2.2,7.5);COLORS.forEach((c,i)=>pad(glow(c),SX+.8,.6,3.5+i,()=>paint(c)));
+function go(x,z,y){pos={x,z};yaw=y;vel.set(0,0,0);placed=false;arm.forEach(a=>a.anchor=null)}
+function store(){if(pos.x>150)return go(start[0],start[1],Math.PI*1.5);if(state&&state.it)return say("Store is closed during a monster round");go(SX+8,10,0)}
+pad(glow(0x2fbf71),6,.6,2.4,store);label("STORE",6,1.3,2.4);pad(glow(0x2fbf71),SX+8,.6,12.6,store);label("EXIT",SX+8,1.3,12.6);
+$("visit").onclick=store;
 // Voice: direct browser-to-browser audio, set up through the server
 let mic,meter,myId=0;const peers={};
 function peer(id){if(peers[id])return peers[id];const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]}),p=peers[id]={pc,audio:new Audio()};p.audio.autoplay=true;
@@ -110,7 +143,7 @@ const el=R.domElement;el.oncontextmenu=e=>e.preventDefault();
 el.onpointerdown=e=>{wake();drags[e.pointerId]={side:e.pointerType=="mouse"?(e.button==2?1:0):(e.clientX<innerWidth/2?0:1),x:e.clientX,y:e.clientY}};
 el.onpointerup=el.onpointercancel=e=>{delete drags[e.pointerId]};
 el.onpointermove=e=>{const d=drags[e.pointerId];if(!d||R.xr.isPresenting)return;const dx=(e.clientX-d.x)/innerHeight,dy=(e.clientY-d.y)/innerHeight;d.x=e.clientX;d.y=e.clientY;yaw+=dx*2.2;const k=state&&state.it==state.you?26:20;vel.x-=Math.sin(yaw)*dy*k;vel.z-=Math.cos(yaw)*dy*k;noise=Math.min(1,noise+Math.max(0,Math.abs(dy)-.012)*5)};
-const blocked=(x,z,r)=>[[-r,-r],[r,-r],[-r,r],[r,r]].some(([a,b])=>solid(x+a,z+b));
+const blocked=(x,z,r)=>[[-r,-r],[r,-r],[-r,r],[r,r]].some(([a,b])=>wall(x+a,z+b));
 function flat(dt){
  const sp=Math.hypot(vel.x,vel.z);if(sp>8){vel.x*=8/sp;vel.z*=8/sp}
  if(!blocked(pos.x+vel.x*dt,pos.z,.8))pos.x+=vel.x*dt;if(!blocked(pos.x,pos.z+vel.z*dt,.8))pos.z+=vel.z*dt;
@@ -127,7 +160,7 @@ function vr(dt,frame){
   // Arms are 1.6x longer than real, so the floor is in reach
   const p=g.transform.position,w=V(p.x-hp.x,p.y-hp.y,p.z-hp.z).multiplyScalar(1.6).applyAxisAngle(UP,rig.rotation.y).add(local()).add(rig.position);
   hands[i].position.copy(w);const a=arm[i];
-  if(w.y<.02||solid(w.x,w.z)){
+  if(w.y<.02||wall(w.x,w.z)){
    if(!a.anchor){a.anchor=w.clone();const hit=Math.min(1,vel.length()/6);noise=Math.min(1,noise+hit*.3);if(hit>.2)tone(70,hit*.4,.15)}
    const d=a.anchor.clone().sub(w);if(d.length()>.7||d.y<-.02)a.anchor=null;else{move.add(d.multiplyScalar(boost));touching++}
   }else a.anchor=null}
@@ -152,12 +185,11 @@ R.setAnimationLoop((now,frame)=>{const dt=Math.max(.001,Math.min(.05,(now-then)/
   const seen={};for(const p of state.players){if(p.id==state.you)continue;seen[p.id]=1;if(mic)peer(p.id);const v=peers[p.id];if(v)v.audio.volume=Math.max(.1,1-Math.hypot(p.x-head.x,p.z-head.z)/30);
    const a=others[p.id]||(others[p.id]=makeApe());
    a.body.position.set(p.x,p.y,p.z);a.body.rotation.y=p.yaw;a.fur.color.set(p.color||COLORS[0]);
-   a.hands.forEach((h,i)=>{h.position.fromArray(p.hands[i]);h.rotation.y=p.yaw;
-    const from=V(i?.3:-.3,-.38,0).applyAxisAngle(UP,p.yaw).add(a.body.position),arm=a.arms[i];arm.position.copy(from).add(h.position).multiplyScalar(.5);arm.scale.z=Math.max(.01,from.distanceTo(h.position));arm.lookAt(h.position)});
+   a.hands.forEach((h,i)=>h.position.fromArray(p.hands[i]));pose(a,p.yaw);
    if(a.hat!==p.hat){a.hat=p.hat;a.body.remove(a.top);a.top=makeHat(p.hat);a.top.position.y=.25;a.body.add(a.top)}
    const it=p.id==state.it;a.body.visible=!it&&!p.out;[...a.hands,...a.arms].forEach(h=>h.visible=!p.out&&!it);if(it){killer.visible=true;killer.position.set(p.x,p.y-2.4,p.z);killer.rotation.y=p.yaw+Math.PI}}
   for(const id in others)if(!seen[id]){dropApe(others[id]);delete others[id];if(peers[id]){peers[id].pc.close();delete peers[id]}}
-  const foe=chase?beast:killer;const dist=foe.visible?Math.hypot(head.x-foe.position.x,head.z-foe.position.z):99;beat-=dt;if(dist<18&&beat<=0){tone(48,.5*(1-dist/18),.2);beat=.25+dist/20}
+  const foe=chase?beast:killer;const dist=foe.visible?Math.hypot(head.x-foe.position.x,head.z-foe.position.z):99;animate(foe,dt,dist<6);beat-=dt;if(dist<18&&beat<=0){tone(48,.5*(1-dist/18),.2);beat=.25+dist/20}
   hud(state.won?state.result:now<noteEnd?note.replace(/^\d+ is/,"Someone is"):!chase?(state.it?`${state.it==state.you?"HUNT THEM":"RUN"} · ${state.left}s`:"Monster mode needs 2 players"):`Banked ${state.banked}/5 · carrying ${me?me.carry:0} · ${state.players.length} apes${noise>.35?" · TOO LOUD":""}`)}
  R.render(scene,cam)});
 </script></body></html>

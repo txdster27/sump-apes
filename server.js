@@ -38,7 +38,7 @@ setInterval(()=>{for(const room of Object.values(rooms)){
   for(const p of all){
    gold.forEach((g,i)=>{if(room.bars[i]&&Math.hypot(p.s.x-g[0],p.s.z-g[1])<1.6){room.bars[i]=0;p.carry.push(i)}});
    if(p.carry.length&&Math.hypot(p.s.x-start[0],p.s.z-start[1])<2){room.banked+=p.carry.length;pay(p,p.carry.length*10);p.carry=[];if(room.banked>=gold.length)room.over=now+8000;room.result="You all got out!"}}
-  const prey=all.filter(p=>now>p.safe&&Math.hypot(p.s.x-start[0],p.s.z-start[1])>5);
+  const prey=all.filter(p=>p.s.x<150&&now>p.safe&&Math.hypot(p.s.x-start[0],p.s.z-start[1])>5);
   const dist=p=>Math.hypot(p.s.x-m.x,p.s.z-m.z);
   const seen=prey.filter(p=>sees(m,p.s)).sort((a,b)=>dist(a)-dist(b))[0];
   const heard=prey.filter(p=>p.s.noise>.35).sort((a,b)=>b.s.noise-a.s.noise)[0];
