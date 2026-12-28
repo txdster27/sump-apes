@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0;overflow:hidden;background:#06100f;color:#e8e2c8;font:16px system-ui,sans-serif}canvas{display:block;touch-action:none}
 #shop button{min-width:44px;min-height:44px;font-size:15px}#ui{position:fixed;left:16px;top:16px;right:16px}button{font:600 18px system-ui;padding:12px 24px;margin:8px 8px 0 0}</style></head><body>
-<div id="ui"><b id="hud">Connecting…</b><br>VR: push off the floor and walls with your hands. Right stick turns.<br>Screen: drag down with left or right mouse button.<br><button id="vr" hidden>Enter VR</button><button id="mic">Turn on voice</button><button id="mode">Switch mode</button><button id="open">Shop</button><button id="visit">Store map</button> <label><input type="checkbox" id="gore" checked> Gore</label><div id="coins"></div><div id="shop" hidden></div></div>
+<div id="ui"><b id="hud">Connecting…</b><br>VR: push off the floor and walls with your hands. Right stick turns.<br>Screen: drag down with left or right mouse button.<br><button id="vr" hidden>Enter VR</button><button id="mic">Turn on voice</button><button id="mode">Switch mode</button><button id="open">Shop</button> <label><input type="checkbox" id="gore" checked> Gore</label><div id="coins"></div><div id="shop" hidden></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/map.js"></script>
 <script>
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),$=id=>document.getElementById(id);
@@ -24,22 +24,25 @@ function skin(base,kind,rx=1,ry=1){const c=document.createElement("canvas");c.wi
  if(kind=="brick"||kind=="slab")for(let i=0;i<9;i++){const x=Math.random()*256,h=40+Math.random()*150,d=g.createLinearGradient(0,0,0,h);d.addColorStop(0,"#1b2a12aa");d.addColorStop(1,"#1b2a1200");g.fillStyle=d;g.fillRect(x,0,4+Math.random()*14,h)}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return new THREE.MeshLambertMaterial({map:t})}
 box(60,1,60,skin("#5b5a50","slab",15,15),28,-.5,28);
-const stone=["#7d7c72","#73746c","#85827a"].map(c=>skin(c,"maze",1,2)),slime=new THREE.MeshPhongMaterial({color:0x4f8f3a,shininess:90,specular:0xaaffaa}),slip=(x,z)=>x<150&&solid(x,z)&&(Math.round(x/S)+Math.round(z/S))%3==0,rust=mat(0x5d5a50);
+const stone=["#7d7c72","#73746c","#85827a"].map(c=>skin(c,"maze",1,2)),slime=skin("#566f4c","maze",1,2),slip=(x,z)=>x>-2&&solid(x,z)&&(Math.round(x/S)+Math.round(z/S))%3==0,rust=mat(0x5d5a50);
 find("#").forEach(([x,z],i)=>{box(S,10,S,slip(x,z)?slime:stone[i%3],x,5,z);box(S+.3,.5,S+.3,rust,x,10.2,z)});
 const sun=new THREE.DirectionalLight(0xcfd8e0,.5);sun.position.set(20,40,10);scene.add(sun);
 const start=find("R")[0];box(2,.06,2,glow(0x58e0b0),start[0],.03,start[1]);
 const bars=find("G").map(([x,z])=>box(.9,.35,.45,glow(0xf2b632),x,.5,z));
-function part(top,bot,h,m,x,y,z,p,d=1){const c=new THREE.Mesh(new THREE.CylinderGeometry(top,bot,h,8),m);c.position.set(x,y,z);c.scale.z=d;p.add(c);return c}
-const facet=c=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.85});
+function part(top,bot,h,m,x,y,z,p,d=1){const c=new THREE.Mesh(new THREE.CylinderGeometry(top,bot,h,28,4),m);c.position.set(x,y,z);c.scale.z=d;p.add(c);return c}
+const facet=c=>new THREE.MeshStandardMaterial({color:c,flatShading:false,roughness:.85});
+function soft(w,h,d,m,x,y,z,p){const g=new THREE.BoxGeometry(w,h,d,8,8,8),a=g.attributes.position,n=g.attributes.normal,r=Math.min(w,h,d)*.45,half=[w/2-r,h/2-r,d/2-r];
+ for(let i=0;i<a.count;i++){const v=[a.getX(i),a.getY(i),a.getZ(i)],c=v.map((q,k)=>Math.max(-half[k],Math.min(half[k],q))),o=V(v[0]-c[0],v[1]-c[1],v[2]-c[2]).normalize();a.setXYZ(i,c[0]+o.x*r,c[1]+o.y*r,c[2]+o.z*r);n.setXYZ(i,o.x,o.y,o.z)}
+ const q=new THREE.Mesh(g,m);q.position.set(x,y,z);p.add(q);return q}
 function makeBeast(){const root=new THREE.Group(),body=new THREE.Group();scene.add(root);root.add(body);
  const hide=facet(0x1c1517),raw=facet(0x6b5d55),bone=facet(0xd8cfae),blood=glow(0x6e0707),eye=glow(0xff2a10),black=glow(0x050303);
- part(.85,.4,1.35,hide,0,2.35,0,body,.6);part(.4,.45,.5,hide,0,1.5,0,body,.7);box(.8,.75,.12,raw,0,2.45,.45,body);
- for(const[x,y,w,h]of[[-.2,2.6,.12,.5],[.15,2.3,.3,.14],[.28,2.65,.07,.3]])box(w,h,.02,blood,x,y,.52,body);
- const head=new THREE.Group();head.position.set(0,3.35,.2);body.add(head);part(.38,.48,.65,hide,0,0,0,head,.85);box(.62,.5,.1,raw,0,-.02,.4,head);
- box(.7,.12,.18,hide,0,.18,.44,head);for(const k of[-1,1]){box(.17,.11,.04,black,k*.16,.07,.46,head);box(.07,.05,.04,eye,k*.16,.07,.49,head);box(.14,.3,.14,hide,k*.38,.42,0,head).rotation.z=-k*.5}
- const jaw=new THREE.Group();jaw.position.set(0,-.2,.25);head.add(jaw);box(.56,.14,.34,raw,0,-.12,.1,jaw);box(.48,.02,.28,blood,0,-.04,.11,jaw);
- for(let i=-3;i<=3;i++){const h=i%2?.1:.17;box(.04,h,.04,bone,i*.075,-.16-h/2+.05,.47,head);box(.04,h,.04,bone,i*.072,-.05+h/2,.25,jaw)}
- const limb=(x,y,len,w,claw)=>{const g=new THREE.Group();g.position.set(x,y,0);body.add(g);part(w*1.3,w*.8,len*.5,hide,0,-len*.25,0,g);part(w,w*1.2,len*.5,hide,0,-len*.73,.06,g);box(w*2.6,w,w*2.2,raw,0,-len,.12,g);if(claw)for(const k of[-1,0,1])box(.05,.05,.34,bone,k*w,-len-.04,.45,g);return g};
+ part(.85,.4,1.35,hide,0,2.35,0,body,.6);part(.4,.45,.5,hide,0,1.5,0,body,.7);soft(.8,.75,.12,raw,0,2.45,.45,body);
+ for(const[x,y,w,h]of[[-.2,2.6,.12,.5],[.15,2.3,.3,.14],[.28,2.65,.07,.3]])soft(w,h,.02,blood,x,y,.52,body);
+ const head=new THREE.Group();head.position.set(0,3.35,.2);body.add(head);part(.38,.48,.65,hide,0,0,0,head,.85);soft(.62,.5,.1,raw,0,-.02,.4,head);
+ soft(.7,.12,.18,hide,0,.18,.44,head);for(const k of[-1,1]){soft(.17,.11,.04,black,k*.16,.07,.46,head);soft(.07,.05,.04,eye,k*.16,.07,.49,head);soft(.14,.3,.14,hide,k*.38,.42,0,head).rotation.z=-k*.5}
+ const jaw=new THREE.Group();jaw.position.set(0,-.2,.25);head.add(jaw);soft(.56,.14,.34,raw,0,-.12,.1,jaw);soft(.48,.02,.28,blood,0,-.04,.11,jaw);
+ for(let i=-3;i<=3;i++){const h=i%2?.1:.17;soft(.04,h,.04,bone,i*.075,-.16-h/2+.05,.47,head);soft(.04,h,.04,bone,i*.072,-.05+h/2,.25,jaw)}
+ const limb=(x,y,len,w,claw)=>{const g=new THREE.Group();g.position.set(x,y,0);body.add(g);part(w*1.3,w*.8,len*.5,hide,0,-len*.25,0,g);part(w,w*1.2,len*.5,hide,0,-len*.73,.06,g);soft(w*2.6,w,w*2.2,raw,0,-len,.12,g);if(claw)for(const k of[-1,0,1])soft(.05,.05,.34,bone,k*w,-len-.04,.45,g);return g};
  root.u={body,head,jaw,arms:[limb(-.92,2.9,2.55,.19,1),limb(.92,2.9,2.55,.19,1)],legs:[limb(-.32,1.5,1.4,.2),limb(.32,1.5,1.4,.2)],t:0,sp:0,last:V()};return root}
 function animate(m,dt,near){const u=m.u,moved=Math.hypot(m.position.x-u.last.x,m.position.z-u.last.z);u.last.copy(m.position);
  u.sp+=(Math.min(6,moved/dt)-u.sp)*Math.min(1,dt*5);u.t+=dt*(1.5+u.sp*2.2);const w=Math.sin(u.t),a=Math.min(1,u.sp/3);
@@ -52,7 +55,7 @@ const cv2=document.createElement("canvas");cv2.width=512;cv2.height=128;const te
 const panel=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));panel.scale.set(1,.25,1);panel.position.set(0,.45,-1.4);cam.add(panel);
 let shown="";function hud(t){if(t==shown)return;shown=t;$("hud").textContent=t;const c=cv2.getContext("2d");c.clearRect(0,0,512,128);c.fillStyle="#e8e2c8";c.font="600 30px system-ui";c.textAlign="center";c.fillText(t,256,70);tex.needsUpdate=true}
 let pos={x:start[0],z:start[1]},vel=V(),yaw=Math.PI*1.5,noise=0,head=V(pos.x,1.1,pos.z),note="",noteEnd=0,state=null,placed=false,turned=false,ac,beat=0;
-const arm=[{},{}],drags={};
+const arm=[{},{}],drags={},aim=[null,null];
 function tone(f,v,d){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 function wake(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
 function spawn(){pos={x:start[0],z:start[1]};vel.set(0,0,0);placed=false;arm.forEach(a=>a.anchor=null)}
@@ -92,17 +95,17 @@ pad(glow(0x8a4fd0),13.4,.7,6,()=>tx({t:"mode"}));label("GAME MODE",13.4,1.4,6);
 // Player model: ape in a scavenger suit. The suit takes the player's color
 function makeApe(){const body=new THREE.Group(),fur=facet(save.color),pelt=facet(0x2a211d),face=facet(0xa8816a),gear=facet(0x2c3033),brass=facet(0xc59a3d),black=glow(0x050505);
  // head
- part(.19,.27,.36,pelt,0,.02,0,body,.9);box(.3,.24,.07,face,0,-.03,-.22,body);box(.38,.08,.12,pelt,0,.11,-.22,body);box(.22,.12,.1,face,0,-.1,-.27,body);box(.13,.018,.02,black,0,-.125,-.325,body);
- for(const k of[-1,1]){box(.06,.045,.02,black,k*.075,.045,-.26,body);box(.018,.018,.01,glow(0xffffff),k*.075,.05,-.272,body);box(.02,.02,.02,black,k*.035,-.07,-.325,body);box(.06,.13,.09,face,k*.25,.02,0,body);
-  box(.11,.07,.05,gear,k*.08,.18,-.21,body);box(.08,.045,.01,glow(0x9fe8d8),k*.08,.18,-.24,body)}
+ part(.19,.27,.36,pelt,0,.02,0,body,.9);soft(.3,.24,.07,face,0,-.03,-.22,body);soft(.38,.08,.12,pelt,0,.11,-.22,body);soft(.22,.12,.1,face,0,-.1,-.27,body);soft(.13,.018,.02,black,0,-.125,-.325,body);
+ for(const k of[-1,1]){soft(.06,.045,.02,black,k*.075,.045,-.26,body);soft(.018,.018,.01,glow(0xffffff),k*.075,.05,-.272,body);soft(.02,.02,.02,black,k*.035,-.07,-.325,body);soft(.06,.13,.09,face,k*.25,.02,0,body);
+  soft(.11,.07,.05,gear,k*.08,.18,-.21,body);soft(.08,.045,.01,glow(0x9fe8d8),k*.08,.18,-.24,body)}
  // suit
- part(.25,.28,.1,gear,0,-.2,.02,body,.85);part(.42,.23,.6,fur,0,-.52,.03,body,.65);box(.02,.46,.02,brass,0,-.52,-.22,body);
- for(const k of[-1,1]){box(.08,.56,.03,gear,k*.19,-.5,-.23,body).rotation.z=k*.12;box(.13,.11,.05,gear,k*.19,-.62,-.25,body);box(.2,.12,.26,gear,k*.38,-.27,.03,body)}
- part(.245,.245,.09,gear,0,-.82,.03,body,.75);box(.1,.07,.03,brass,0,-.82,-.17,body);part(.23,.2,.18,fur,0,-.94,.03,body,.75);
+ part(.25,.28,.1,gear,0,-.2,.02,body,.85);part(.42,.23,.6,fur,0,-.52,.03,body,.65);soft(.02,.46,.02,brass,0,-.52,-.22,body);
+ for(const k of[-1,1]){soft(.08,.56,.03,gear,k*.19,-.5,-.23,body).rotation.z=k*.12;soft(.13,.11,.05,gear,k*.19,-.62,-.25,body);soft(.2,.12,.26,gear,k*.38,-.27,.03,body)}
+ part(.245,.245,.09,gear,0,-.82,.03,body,.75);soft(.1,.07,.03,brass,0,-.82,-.17,body);part(.23,.2,.18,fur,0,-.94,.03,body,.75);
  part(.13,.13,.5,brass,0,-.52,.36,body);part(.05,.05,.08,gear,0,-.23,.36,body);
- for(const k of[-1,1]){part(.11,.09,.28,fur,k*.16,-1.12,.02,body);box(.17,.11,.25,gear,k*.16,-1.3,-.03,body)}
- const hands=[-1,1].map(side=>{const g=new THREE.Group();box(.19,.1,.19,gear,0,0,0,g);box(.17,.13,.07,brass,0,0,.12,g);for(const k of[-1,0,1])box(.048,.07,.14,face,k*.063,-.02,-.15,g);box(.06,.06,.11,face,-side*.13,-.01,-.04,g);scene.add(g);return g});
- const arms=[0,1,2,3].map(n=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(n%2?.11:.09,n%2?.08:.12,1,8),fur);scene.add(c);return c});
+ for(const k of[-1,1]){part(.11,.09,.28,fur,k*.16,-1.12,.02,body);soft(.17,.11,.25,gear,k*.16,-1.3,-.03,body)}
+ const hands=[-1,1].map(side=>{const g=new THREE.Group();soft(.19,.1,.19,gear,0,0,0,g);soft(.17,.13,.07,brass,0,0,.12,g);for(const k of[-1,0,1])soft(.048,.07,.14,face,k*.063,-.02,-.15,g);soft(.06,.06,.11,face,-side*.13,-.01,-.04,g);scene.add(g);return g});
+ const arms=[0,1,2,3].map(n=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(n%2?.11:.09,n%2?.08:.12,1,24),fur);scene.add(c);return c});
  scene.add(body);return{body,hands,arms,fur}}
 function dropApe(a){scene.remove(a.body,...a.hands,...a.arms)}
 // Cartoon gore: flying chunks and floor stains
@@ -111,30 +114,26 @@ function splat(x,z){if(!$("gore").checked)return;for(let i=0;i<40;i++){const b=b
  while(bits.length>200)scene.remove(bits.shift())}
 const own=makeApe(),hands=own.hands;own.body.visible=false;
 // Store map: a separate room far from the bunker
-const SX=200,wall=(x,z)=>x>150?!(x>SX&&x<SX+16&&z>0&&z<14):solid(x,z);
+const SX=-18,wall=(x,z)=>x<-2?!(x>SX&&z>0&&z<14):solid(x,z);
 box(16,1,14,skin("#8a6238","plank",6,5),SX+8,-.5,7);
-const paper=skin("#3d5a70","slab",5,2);[[8,0,16,.4],[8,14,16,.4],[0,7,.4,14],[16,2,.4,4],[16,12,.4,4]].forEach(([x,z,w,d])=>box(w,5,d,paper,SX+x,2.5,z));
+const paper=skin("#3d5a70","slab",5,2);[[8,0,16,.4],[8,14,16,.4],[16,1,.4,2],[16,10,.4,8],[0,2,.4,4],[0,12,.4,4]].forEach(([x,z,w,d])=>box(w,5,d,paper,SX+x,2.5,z));
 for(const x of[4,12]){const l=new THREE.PointLight(0xfff0d0,.9,16);l.position.set(SX+x,4,6);scene.add(l)}
 function bone(c,a,b){const d=b.clone().sub(a),n=d.length()||.01;c.position.copy(a).addScaledVector(d,.5);c.scale.y=n;c.quaternion.setFromUnitVectors(UP,d.divideScalar(n))}
 function pose(a,yaw){a.hands.forEach((h,i)=>{h.rotation.y=yaw;const k=i?1:-1,from=V(k*.36,-.3,.02).applyAxisAngle(UP,yaw).add(a.body.position),elbow=from.clone().add(h.position).multiplyScalar(.5).add(V(k*.18,-.08,.12).applyAxisAngle(UP,yaw));bone(a.arms[i*2],from,elbow);bone(a.arms[i*2+1],elbow,h.position)})}
 function dummy(x,z,hat,color){const a=makeApe();a.fur.color.set(color);a.body.position.set(x,1.7,z);a.body.rotation.y=Math.PI;a.hands.forEach((h,i)=>h.position.set(x+(i?-.55:.55),.9,z+.2));pose(a,Math.PI);const t=makeHat(hat);t.position.y=.25;a.body.add(t)}
 // Mirror: an opening in the wall with a reflected copy of you behind it
-const MX=SX+16;box(.4,1.8,6,paper,MX,4.1,7);box(5,1,6,skin("#8a6238","plank",2,2),MX+2.5,-.5,7);box(.4,5,14,paper,MX+5,2.5,7);
+const MX=SX;box(.4,1.8,4,paper,SX+16,4.1,4);label('SHOP',-1.6,3,4);box(.4,1.8,6,paper,MX,4.1,7);box(5,1,6,skin("#8a6238","plank",2,2),MX-2.5,-.5,7);box(.4,5,14,paper,MX-5,2.5,7);
 for(const z of[4,10])box(.5,3.2,.2,mat(0xc59a3d),MX,1.6,z);box(.5,.2,6.2,mat(0xc59a3d),MX,3.2,7);
-const glass=new THREE.Mesh(new THREE.PlaneGeometry(6,3.2),new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:.1}));glass.rotation.y=-Math.PI/2;glass.position.set(MX,1.6,7);scene.add(glass);
-label("MIRROR",MX-.3,3.6,7);
+const glass=new THREE.Mesh(new THREE.PlaneGeometry(6,3.2),new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:.1}));glass.rotation.y=Math.PI/2;glass.position.set(MX,1.6,7);scene.add(glass);
+label("MIRROR",MX+.3,3.6,7);
 const twin=makeApe();
-function mirror(){const on=pos.x>150;twin.body.visible=on;[...twin.hands,...twin.arms].forEach(o=>o.visible=on);if(!on)return;
+function mirror(){const on=pos.x<-2;twin.body.visible=on;[...twin.hands,...twin.arms].forEach(o=>o.visible=on);if(!on)return;
  twin.body.position.set(2*MX-head.x,head.y,head.z);twin.body.rotation.y=-yaw;twin.fur.color.set(save.color);
  twin.hands.forEach((h,i)=>{const p=hands[1-i].position;h.position.set(2*MX-p.x,p.y,p.z)});pose(twin,-yaw);
  if(twin.hat!==save.hat){twin.hat=save.hat;twin.body.remove(twin.top);twin.top=makeHat(save.hat);twin.top.position.y=.25;twin.body.add(twin.top)}}
 label("SUMP STORE",SX+8,3.8,1);
 HATS.forEach(([n,c],i)=>{const x=SX+2+i*2.4;dummy(x,2,i,COLORS[i]);pad(mat(0x6b4a2a),x,.55,3.4,()=>pick(i));label(c?`${n} ${c}`:n,x,2.7,2)});
-label("FREE COLORS",SX+1.5,2.2,7.5);COLORS.forEach((c,i)=>pad(glow(c),SX+.8,.6,3.5+i,()=>paint(c)));
-function go(x,z,y){pos={x,z};yaw=y;vel.set(0,0,0);placed=false;arm.forEach(a=>a.anchor=null)}
-function store(){if(pos.x>150)return go(start[0],start[1],Math.PI*1.5);if(state&&state.it)return say("Store is closed during a monster round");go(SX+8,10,0)}
-pad(glow(0x2fbf71),6,.6,2.4,store);label("STORE",6,1.3,2.4);pad(glow(0x2fbf71),SX+8,.6,12.6,store);label("EXIT",SX+8,1.3,12.6);
-$("visit").onclick=store;
+label("FREE COLORS",SX+14.6,2.2,9);COLORS.forEach((c,i)=>pad(glow(c),SX+15.2,.6,6.8+i*.7,()=>paint(c)));
 // Voice: direct browser-to-browser audio, set up through the server
 let mic,meter,myId=0;const peers={};
 function peer(id){if(peers[id])return peers[id];const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]}),p=peers[id]={pc,audio:new Audio()};p.audio.autoplay=true;
@@ -176,25 +175,33 @@ function vr(dt,frame){
   if(i&&src.gamepad)turn=src.gamepad.axes[2]||0;
   // Arms are 1.6x longer than real, so the floor is in reach
   const p=g.transform.position,w=V(p.x-hp.x,p.y-hp.y,p.z-hp.z).multiplyScalar(1.6).applyAxisAngle(UP,rig.rotation.y).add(local()).add(rig.position);
-  hands[i].position.copy(w);const a=arm[i];
+  hands[i].position.copy(w);const a=arm[i],rp=src.targetRaySpace&&frame.getPose(src.targetRaySpace,ref);
+  if(rp){const r=rp.transform.orientation;aim[i]=new THREE.Quaternion().setFromAxisAngle(UP,rig.rotation.y).multiply(new THREE.Quaternion(r.x,r.y,r.z,r.w))}
   if(w.y<.02||wall(w.x,w.z)){
-   if(!a.anchor){a.anchor=w.clone();const hit=Math.min(1,vel.length()/6);noise=Math.min(1,noise+hit*.3);if(hit>.2)tone(70,hit*.4,.15)}
-   const icy=w.y>=.02&&slip(w.x,w.z);if(icy)a.anchor.y=w.y;else grip=true;
-   const d=a.anchor.clone().sub(w);if(d.length()>.7||d.y<-.02)a.anchor=null;else{move.add(d.multiplyScalar(boost));touching++}
-  }else a.anchor=null}
- if(touching){const fall=vel.y;move.divideScalar(touching);move.y=Math.max(0,move.y);vel.copy(move).divideScalar(dt).multiplyScalar(1.1).clampLength(0,8);if(!grip){vel.y=Math.min(fall,0)-6*dt;move.y=vel.y*dt}noise=Math.min(1,noise+Math.max(0,vel.length()-2.5)*dt*.5)}
- else{vel.y-=9.8*dt;move.copy(vel).multiplyScalar(dt)}
+   const rel=w.clone().sub(rig.position);
+   if(!(w.y>=.02&&slip(w.x,w.z)))grip=true;
+   if(a.anchor){const d=a.anchor.clone().sub(rel);
+    if(w.y>=.02){ // wall: a hand can push you away or along it, never pull you in
+     const ex=head.x-Math.round(w.x/S)*S,ez=head.z-Math.round(w.z/S)*S,nx=Math.abs(ex)>Math.abs(ez)?Math.sign(ex):0,nz=nx?0:Math.sign(ez),out=d.x*nx+d.z*nz;
+     if(out<0){d.x-=out*nx;d.z-=out*nz}d.y*=.4}if(d.length()<.7){move.add(d);touching++}}
+   else{const hit=Math.min(1,vel.length()/6);noise=Math.min(1,noise+hit*.3);if(hit>.2)tone(70,hit*.4,.15)}
+   a.anchor=rel}else a.anchor=null}
+ if(touching){const pv=move.divideScalar(touching*dt).multiplyScalar(1.15*boost).clampLength(0,8);
+  if(Math.hypot(pv.x,pv.z)>.4){vel.x=pv.x;vel.z=pv.z}if(grip&&pv.y>.4)vel.y=pv.y;noise=Math.min(1,noise+Math.max(0,pv.length()-2.5)*dt*.5)}
+ vel.y-=9.8*dt;move.copy(vel).multiplyScalar(dt);const was=rig.position.clone();
  const h=local().add(rig.position);
+ // Ease out of any wall you have leaned into, so you can't get wedged
+ for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])if(wall(h.x+x*.3,h.z+z*.3)){rig.position.x-=x*dt*1.5;rig.position.z-=z*dt*1.5}
  if(!blocked(h.x+move.x,h.z,.3))rig.position.x+=move.x;else vel.x=0;
  if(!blocked(h.x,h.z+move.z,.3))rig.position.z+=move.z;else vel.z=0;
  rig.position.y=Math.min(2,rig.position.y+move.y);if(rig.position.y<-.5){rig.position.y=-.5;vel.y=0;const f=Math.exp(-2*dt);vel.x*=f;vel.z*=f}
  if(Math.abs(turn)>.7&&!turned){const before=local();rig.rotation.y-=Math.sign(turn)*Math.PI/6;rig.position.add(before.sub(local()))}turned=Math.abs(turn)>.7;
- head.copy(local().add(rig.position));pos={x:head.x,z:head.z};
+ const shift=rig.position.clone().sub(was);hands.forEach(h=>h.position.add(shift));head.copy(local().add(rig.position));pos={x:head.x,z:head.z};
  yaw=Math.atan2(2*(o.w*o.y+o.x*o.z),1-2*(o.y*o.y+o.x*o.x))+rig.rotation.y}
 let then=0;
 R.setAnimationLoop((now,frame)=>{const dt=Math.max(.001,Math.min(.05,(now-then)/1000));then=now;
  if(frame&&R.xr.isPresenting)vr(dt,frame);else flat(dt);
- noise=Math.max(0,noise-.45*dt);lamp.position.copy(head);own.body.position.copy(head);own.fur.color.set(save.color);own.body.rotation.y=yaw;pose(own,yaw);mirror();
+ noise=Math.max(0,noise-.45*dt);lamp.position.copy(head);own.body.position.copy(head);own.fur.color.set(save.color);own.body.rotation.y=yaw;pose(own,yaw);if(R.xr.isPresenting)hands.forEach((h,i)=>aim[i]&&h.quaternion.copy(aim[i]));mirror();
  if(meter){meter.getByteTimeDomainData(wave);if(mic.getAudioTracks()[0].enabled&&wave.some(v=>Math.abs(v-128)>25))noise=Math.min(1,noise+dt*2)}
  for(const b of bits){if(b.position.y>.03){b.v.y-=12*dt;b.position.addScaledVector(b.v,dt)}else{b.position.y=.02;b.scale.set(2,.2,2)}}
  for(const q of pads){const on=hands.some(h=>h.position.distanceTo(q.b.position)<.45);if(on&&!q.on)q.go();q.on=on}
