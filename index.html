@@ -6,7 +6,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/map.js"></script>
 <script>
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),$=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x06100f);scene.fog=new THREE.Fog(0x06100f,4,26);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x56666e);scene.fog=new THREE.Fog(0x56666e,6,40);
 const rig=new THREE.Group(),cam=new THREE.PerspectiveCamera(75,1,.05,60);cam.rotation.order="YXZ";rig.add(cam);scene.add(rig);
 const R=new THREE.WebGLRenderer({antialias:true});R.xr.enabled=true;document.body.prepend(R.domElement);
 function size(){if(R.xr.isPresenting)return;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",size);size();
@@ -16,15 +16,17 @@ const mat=c=>new THREE.MeshLambertMaterial({color:c}),glow=c=>new THREE.MeshBasi
 function box(w,h,d,m,x,y,z,p=scene){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b}
 function skin(base,kind,rx=1,ry=1){const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");g.fillStyle=base;g.fillRect(0,0,256,256);
  for(let i=0;i<2500;i++){g.fillStyle=Math.random()<.5?"#0002":"#fff1";g.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*3,2+Math.random()*3)}
+ if(kind=="maze"){g.fillStyle="#1b1d19cc";for(const y of[0,126])g.fillRect(0,y,256,5);g.fillRect(0,0,5,126);g.fillRect(128,126,5,130);
+  g.strokeStyle="#22241f";g.lineWidth=2;for(let i=0;i<7;i++){let x=Math.random()*256,y=Math.random()*256;g.beginPath();g.moveTo(x,y);for(let k=0;k<6;k++){x+=Math.random()*30-15;y+=Math.random()*26;g.lineTo(x,y)}g.stroke()}
+  for(let i=0;i<9;i++){let x=Math.random()*256,y=0;const end=60+Math.random()*190;while(y<end){g.fillStyle=["#2f4a24","#46662e","#5d7a38"][Math.random()*3|0];g.beginPath();g.ellipse(x+Math.random()*14-7,y,4+Math.random()*5,3+Math.random()*3,Math.random()*3,0,7);g.fill();x+=Math.random()*8-4;y+=4}}}
  g.fillStyle="#0007";if(kind=="brick")for(let y=0;y<256;y+=32){g.fillRect(0,y,256,3);for(let x=(y/32%2)*32;x<256;x+=64)g.fillRect(x,y,3,32)}
  if(kind=="slab"){g.fillRect(0,0,256,3);g.fillRect(0,0,3,256)}if(kind=="plank")for(let x=0;x<256;x+=42)g.fillRect(x,0,3,256);
  if(kind=="brick"||kind=="slab")for(let i=0;i<9;i++){const x=Math.random()*256,h=40+Math.random()*150,d=g.createLinearGradient(0,0,0,h);d.addColorStop(0,"#1b2a12aa");d.addColorStop(1,"#1b2a1200");g.fillStyle=d;g.fillRect(x,0,4+Math.random()*14,h)}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return new THREE.MeshLambertMaterial({map:t})}
-box(60,1,60,skin("#4a524e","slab",15,15),28,-.5,28);box(60,.5,60,skin("#33383a","slab",15,15),28,5.25,28);
-const slime=new THREE.MeshPhongMaterial({color:0x4f8f3a,shininess:90,specular:0xaaffaa}),slip=(x,z)=>x<150&&solid(x,z)&&(Math.round(x/S)+Math.round(z/S))%3==0,bricks=[skin("#6a5248","brick"),skin("#59625c","brick"),skin("#66635a","slab")],rust=mat(0x7a4a2a),water=new THREE.MeshLambertMaterial({color:0x1c4a52,transparent:true,opacity:.6});
-find("#").forEach(([x,z],i)=>{box(S,5,S,slip(x,z)?slime:bricks[i%3],x,2.5,z);if(i%3==0){const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,S,8),rust);p.rotation.z=Math.PI/2;p.position.set(x,4.2,z+S/2+.15);scene.add(p)}});
-find(".").forEach(([x,z],i)=>{if(i%7==3){const p=new THREE.Mesh(new THREE.CircleGeometry(.7+i%3*.4,18),water);p.rotation.x=-Math.PI/2;p.position.set(x,.012,z);scene.add(p)}
- if(i%6==0){box(.04,.5,.04,rust,x,4.75,z);box(.5,.15,.5,glow(0xffd990),x,4.45,z)}});
+box(60,1,60,skin("#5b5a50","slab",15,15),28,-.5,28);
+const stone=["#7d7c72","#73746c","#85827a"].map(c=>skin(c,"maze",1,2)),slime=new THREE.MeshPhongMaterial({color:0x4f8f3a,shininess:90,specular:0xaaffaa}),slip=(x,z)=>x<150&&solid(x,z)&&(Math.round(x/S)+Math.round(z/S))%3==0,rust=mat(0x5d5a50);
+find("#").forEach(([x,z],i)=>{box(S,10,S,slip(x,z)?slime:stone[i%3],x,5,z);box(S+.3,.5,S+.3,rust,x,10.2,z)});
+const sun=new THREE.DirectionalLight(0xcfd8e0,.5);sun.position.set(20,40,10);scene.add(sun);
 const start=find("R")[0];box(2,.06,2,glow(0x58e0b0),start[0],.03,start[1]);
 const bars=find("G").map(([x,z])=>box(.9,.35,.45,glow(0xf2b632),x,.5,z));
 function part(top,bot,h,m,x,y,z,p,d=1){const c=new THREE.Mesh(new THREE.CylinderGeometry(top,bot,h,8),m);c.position.set(x,y,z);c.scale.z=d;p.add(c);return c}
@@ -87,14 +89,19 @@ const pads=[];
 function label(t,x,y,z){const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getContext("2d");g.fillStyle="#fff";g.font="bold 34px system-ui";g.textAlign="center";g.fillText(t,128,44);const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));p.scale.set(1.4,.35,1);p.position.set(x,y,z);scene.add(p)}
 const pad=(m,x,y,z,go)=>pads.push({b:box(.5,.5,.5,m,x,y,z),go,on:false});
 pad(glow(0x8a4fd0),13.4,.7,6,()=>tx({t:"mode"}));label("GAME MODE",13.4,1.4,6);
-// Player model: low-poly ape avatar with jointed arms
-function makeApe(){const body=new THREE.Group(),fur=facet(save.color),face=facet(0xc9a184),black=glow(0x08080a);
- part(.2,.26,.38,fur,0,.02,0,body,.9);box(.3,.26,.07,face,0,-.02,-.22,body);box(.36,.07,.11,fur,0,.11,-.22,body);
- box(.22,.11,.08,face,0,-.1,-.27,body);box(.12,.016,.02,black,0,-.12,-.32,body);
- for(const k of[-1,1]){box(.055,.05,.02,black,k*.075,.045,-.26,body);box(.015,.015,.01,glow(0xffffff),k*.075+.012,.058,-.272,body);box(.02,.02,.02,black,k*.035,-.065,-.315,body);box(.06,.13,.09,fur,k*.25,.02,0,body)}
- part(.42,.22,.6,fur,0,-.52,.03,body,.65);box(.34,.36,.06,face,0,-.5,-.21,body);part(.22,.2,.22,fur,0,-.9,.03,body,.75);
- for(const k of[-1,1])part(.11,.09,.3,fur,k*.16,-1.1,.02,body);
- const hands=[-1,1].map(side=>{const g=new THREE.Group();box(.19,.1,.19,face,0,0,0,g);for(const k of[-1,0,1])box(.048,.07,.14,face,k*.063,-.02,-.15,g);box(.06,.06,.11,face,-side*.13,-.01,-.04,g);scene.add(g);return g});
+// Player model: ape in a scavenger suit. The suit takes the player's color
+function makeApe(){const body=new THREE.Group(),fur=facet(save.color),pelt=facet(0x2a211d),face=facet(0xa8816a),gear=facet(0x2c3033),brass=facet(0xc59a3d),black=glow(0x050505);
+ // head
+ part(.19,.27,.36,pelt,0,.02,0,body,.9);box(.3,.24,.07,face,0,-.03,-.22,body);box(.38,.08,.12,pelt,0,.11,-.22,body);box(.22,.12,.1,face,0,-.1,-.27,body);box(.13,.018,.02,black,0,-.125,-.325,body);
+ for(const k of[-1,1]){box(.06,.045,.02,black,k*.075,.045,-.26,body);box(.018,.018,.01,glow(0xffffff),k*.075,.05,-.272,body);box(.02,.02,.02,black,k*.035,-.07,-.325,body);box(.06,.13,.09,face,k*.25,.02,0,body);
+  box(.11,.07,.05,gear,k*.08,.18,-.21,body);box(.08,.045,.01,glow(0x9fe8d8),k*.08,.18,-.24,body)}
+ // suit
+ part(.25,.28,.1,gear,0,-.2,.02,body,.85);part(.42,.23,.6,fur,0,-.52,.03,body,.65);box(.02,.46,.02,brass,0,-.52,-.22,body);
+ for(const k of[-1,1]){box(.08,.56,.03,gear,k*.19,-.5,-.23,body).rotation.z=k*.12;box(.13,.11,.05,gear,k*.19,-.62,-.25,body);box(.2,.12,.26,gear,k*.38,-.27,.03,body)}
+ part(.245,.245,.09,gear,0,-.82,.03,body,.75);box(.1,.07,.03,brass,0,-.82,-.17,body);part(.23,.2,.18,fur,0,-.94,.03,body,.75);
+ part(.13,.13,.5,brass,0,-.52,.36,body);part(.05,.05,.08,gear,0,-.23,.36,body);
+ for(const k of[-1,1]){part(.11,.09,.28,fur,k*.16,-1.12,.02,body);box(.17,.11,.25,gear,k*.16,-1.3,-.03,body)}
+ const hands=[-1,1].map(side=>{const g=new THREE.Group();box(.19,.1,.19,gear,0,0,0,g);box(.17,.13,.07,brass,0,0,.12,g);for(const k of[-1,0,1])box(.048,.07,.14,face,k*.063,-.02,-.15,g);box(.06,.06,.11,face,-side*.13,-.01,-.04,g);scene.add(g);return g});
  const arms=[0,1,2,3].map(n=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(n%2?.11:.09,n%2?.08:.12,1,8),fur);scene.add(c);return c});
  scene.add(body);return{body,hands,arms,fur}}
 function dropApe(a){scene.remove(a.body,...a.hands,...a.arms)}
@@ -102,15 +109,25 @@ function dropApe(a){scene.remove(a.body,...a.hands,...a.arms)}
 const bits=[];const red=glow(0x9e0b0b);
 function splat(x,z){if(!$("gore").checked)return;for(let i=0;i<40;i++){const b=box(.15,.15,.15,red,x,1,z);b.v=V(Math.random()*6-3,Math.random()*5,Math.random()*6-3);bits.push(b)}
  while(bits.length>200)scene.remove(bits.shift())}
-const hands=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),mine);m.scale.set(1,.75,1.15);scene.add(m);return m});
+const own=makeApe(),hands=own.hands;own.body.visible=false;
 // Store map: a separate room far from the bunker
 const SX=200,wall=(x,z)=>x>150?!(x>SX&&x<SX+16&&z>0&&z<14):solid(x,z);
 box(16,1,14,skin("#8a6238","plank",6,5),SX+8,-.5,7);
-const paper=skin("#3d5a70","slab",5,2);[[8,0,16,.4],[8,14,16,.4],[0,7,.4,14],[16,7,.4,14]].forEach(([x,z,w,d])=>box(w,5,d,paper,SX+x,2.5,z));
+const paper=skin("#3d5a70","slab",5,2);[[8,0,16,.4],[8,14,16,.4],[0,7,.4,14],[16,2,.4,4],[16,12,.4,4]].forEach(([x,z,w,d])=>box(w,5,d,paper,SX+x,2.5,z));
 for(const x of[4,12]){const l=new THREE.PointLight(0xfff0d0,.9,16);l.position.set(SX+x,4,6);scene.add(l)}
 function bone(c,a,b){const d=b.clone().sub(a),n=d.length()||.01;c.position.copy(a).addScaledVector(d,.5);c.scale.y=n;c.quaternion.setFromUnitVectors(UP,d.divideScalar(n))}
 function pose(a,yaw){a.hands.forEach((h,i)=>{h.rotation.y=yaw;const k=i?1:-1,from=V(k*.36,-.3,.02).applyAxisAngle(UP,yaw).add(a.body.position),elbow=from.clone().add(h.position).multiplyScalar(.5).add(V(k*.18,-.08,.12).applyAxisAngle(UP,yaw));bone(a.arms[i*2],from,elbow);bone(a.arms[i*2+1],elbow,h.position)})}
 function dummy(x,z,hat,color){const a=makeApe();a.fur.color.set(color);a.body.position.set(x,1.7,z);a.body.rotation.y=Math.PI;a.hands.forEach((h,i)=>h.position.set(x+(i?-.55:.55),.9,z+.2));pose(a,Math.PI);const t=makeHat(hat);t.position.y=.25;a.body.add(t)}
+// Mirror: an opening in the wall with a reflected copy of you behind it
+const MX=SX+16;box(.4,1.8,6,paper,MX,4.1,7);box(5,1,6,skin("#8a6238","plank",2,2),MX+2.5,-.5,7);box(.4,5,14,paper,MX+5,2.5,7);
+for(const z of[4,10])box(.5,3.2,.2,mat(0xc59a3d),MX,1.6,z);box(.5,.2,6.2,mat(0xc59a3d),MX,3.2,7);
+const glass=new THREE.Mesh(new THREE.PlaneGeometry(6,3.2),new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:.1}));glass.rotation.y=-Math.PI/2;glass.position.set(MX,1.6,7);scene.add(glass);
+label("MIRROR",MX-.3,3.6,7);
+const twin=makeApe();
+function mirror(){const on=pos.x>150;twin.body.visible=on;[...twin.hands,...twin.arms].forEach(o=>o.visible=on);if(!on)return;
+ twin.body.position.set(2*MX-head.x,head.y,head.z);twin.body.rotation.y=-yaw;twin.fur.color.set(save.color);
+ twin.hands.forEach((h,i)=>{const p=hands[1-i].position;h.position.set(2*MX-p.x,p.y,p.z)});pose(twin,-yaw);
+ if(twin.hat!==save.hat){twin.hat=save.hat;twin.body.remove(twin.top);twin.top=makeHat(save.hat);twin.top.position.y=.25;twin.body.add(twin.top)}}
 label("SUMP STORE",SX+8,3.8,1);
 HATS.forEach(([n,c],i)=>{const x=SX+2+i*2.4;dummy(x,2,i,COLORS[i]);pad(mat(0x6b4a2a),x,.55,3.4,()=>pick(i));label(c?`${n} ${c}`:n,x,2.7,2)});
 label("FREE COLORS",SX+1.5,2.2,7.5);COLORS.forEach((c,i)=>pad(glow(c),SX+.8,.6,3.5+i,()=>paint(c)));
@@ -177,7 +194,7 @@ function vr(dt,frame){
 let then=0;
 R.setAnimationLoop((now,frame)=>{const dt=Math.max(.001,Math.min(.05,(now-then)/1000));then=now;
  if(frame&&R.xr.isPresenting)vr(dt,frame);else flat(dt);
- noise=Math.max(0,noise-.45*dt);lamp.position.copy(head);
+ noise=Math.max(0,noise-.45*dt);lamp.position.copy(head);own.body.position.copy(head);own.fur.color.set(save.color);own.body.rotation.y=yaw;pose(own,yaw);mirror();
  if(meter){meter.getByteTimeDomainData(wave);if(mic.getAudioTracks()[0].enabled&&wave.some(v=>Math.abs(v-128)>25))noise=Math.min(1,noise+dt*2)}
  for(const b of bits){if(b.position.y>.03){b.v.y-=12*dt;b.position.addScaledVector(b.v,dt)}else{b.position.y=.02;b.scale.set(2,.2,2)}}
  for(const q of pads){const on=hands.some(h=>h.position.distanceTo(q.b.position)<.45);if(on&&!q.on)q.go();q.on=on}
