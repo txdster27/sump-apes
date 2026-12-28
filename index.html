@@ -6,11 +6,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/map.js"></script>
 <script>
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),$=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x56666e);scene.fog=new THREE.Fog(0x56666e,6,40);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1115);scene.fog=new THREE.Fog(0x0a1115,2,21);
 const rig=new THREE.Group(),cam=new THREE.PerspectiveCamera(75,1,.05,60);cam.rotation.order="YXZ";rig.add(cam);scene.add(rig);
 const R=new THREE.WebGLRenderer({antialias:true});R.xr.enabled=true;document.body.prepend(R.domElement);
 function size(){if(R.xr.isPresenting)return;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",size);size();
-scene.add(new THREE.AmbientLight(0x35605a,.5));
+scene.add(new THREE.AmbientLight(0x35505a,.3));
 const lamp=new THREE.PointLight(0xffe6b0,1.2,22);scene.add(lamp);
 const mat=c=>new THREE.MeshLambertMaterial({color:c}),glow=c=>new THREE.MeshBasicMaterial({color:c});
 function box(w,h,d,m,x,y,z,p=scene){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b}
@@ -26,7 +26,10 @@ function skin(base,kind,rx=1,ry=1){const c=document.createElement("canvas");c.wi
 box(60,1,60,skin("#5b5a50","slab",15,15),28,-.5,28);
 const stone=["#7d7c72","#73746c","#85827a"].map(c=>skin(c,"maze",1,2)),slime=skin("#566f4c","maze",1,2),slip=(x,z)=>x>-2&&solid(x,z)&&(Math.round(x/S)+Math.round(z/S))%3==0,rust=mat(0x5d5a50);
 find("#").forEach(([x,z],i)=>{box(S,10,S,slip(x,z)?slime:stone[i%3],x,5,z);box(S+.3,.5,S+.3,rust,x,10.2,z)});
-const sun=new THREE.DirectionalLight(0xcfd8e0,.5);sun.position.set(20,40,10);scene.add(sun);
+const sun=new THREE.DirectionalLight(0x8fa8c8,.15);sun.position.set(20,40,10);scene.add(sun);
+const puff=(inner,outer)=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),d=g.createRadialGradient(32,32,0,32,32,32);d.addColorStop(0,inner);d.addColorStop(1,outer);g.fillStyle=d;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)};
+const mistMat=new THREE.SpriteMaterial({map:puff("#8fa6ac55","#8fa6ac00"),depthWrite:false});
+const mist=find(".").filter((c,i)=>i%2==0).map(([x,z])=>{const p=new THREE.Sprite(mistMat);p.scale.set(6,2,1);p.position.set(x,.6,z);p.home=x;scene.add(p);return p});
 const start=find("R")[0];box(2,.06,2,glow(0x58e0b0),start[0],.03,start[1]);
 const bars=find("G").map(([x,z])=>box(.9,.35,.45,glow(0xf2b632),x,.5,z));
 function part(top,bot,h,m,x,y,z,p,d=1){const c=new THREE.Mesh(new THREE.CylinderGeometry(top,bot,h,28,4),m);c.position.set(x,y,z);c.scale.z=d;p.add(c);return c}
@@ -43,6 +46,15 @@ function makeBeast(){const root=new THREE.Group(),body=new THREE.Group();scene.a
  const jaw=new THREE.Group();jaw.position.set(0,-.2,.25);head.add(jaw);soft(.56,.14,.34,raw,0,-.12,.1,jaw);soft(.48,.02,.28,blood,0,-.04,.11,jaw);
  for(let i=-3;i<=3;i++){const h=i%2?.1:.17;soft(.04,h,.04,bone,i*.075,-.16-h/2+.05,.47,head);soft(.04,h,.04,bone,i*.072,-.05+h/2,.25,jaw)}
  const limb=(x,y,len,w,claw)=>{const g=new THREE.Group();g.position.set(x,y,0);body.add(g);part(w*1.3,w*.8,len*.5,hide,0,-len*.25,0,g);part(w,w*1.2,len*.5,hide,0,-len*.73,.06,g);soft(w*2.6,w,w*2.2,raw,0,-len,.12,g);if(claw)for(const k of[-1,0,1])soft(.05,.05,.34,bone,k*w,-len-.04,.45,g);return g};
+ const cone=(r,h,m,x,y,z,p,rx=0,rz=0)=>{const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),m);c.position.set(x,y,z);c.rotation.set(rx,0,rz);p.add(c)};
+ const ember=glow(0xff5a14),halo=new THREE.SpriteMaterial({map:puff("#ff3000cc","#ff000000"),blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+ const flare=(x,y,z,size,p)=>{const q=new THREE.Sprite(halo);q.position.set(x,y,z);q.scale.set(size,size,1);p.add(q)};
+ for(const k of[-1,1]){cone(.13,.8,bone,k*.45,.62,0,head,0,-k*.7);cone(.09,.7,bone,k*.82,1.08,0,head,0,-k*.15);cone(.06,.4,bone,k*.62,.98,0,head,0,k*.5);
+  flare(k*.16,.07,.54,.5,head);soft(.08,.04,.04,eye,k*.29,.24,.47,head);
+  for(let i=0;i<3;i++)cone(.12-i*.02,.6-i*.1,bone,k*(.8+i*.2),3.1-i*.06,0,body,0,-k*(.3+i*.35))}
+ soft(.2,.34,.06,ember,0,2.45,.53,body);flare(0,2.45,.62,1.3,body);
+ for(let i=0;i<4;i++)for(const k of[-1,1])soft(.34,.045,.05,bone,k*.27,2.75-i*.2,.52,body).rotation.z=k*(.15+i*.05);
+ for(let i=0;i<6;i++){cone(.09,.75-i*.07,bone,0,3.15-i*.3,-.55,body,-1.15);flare(0,3.05-i*.3,-.55,.3,body)}
  root.u={body,head,jaw,arms:[limb(-.92,2.9,2.55,.19,1),limb(.92,2.9,2.55,.19,1)],legs:[limb(-.32,1.5,1.4,.2),limb(.32,1.5,1.4,.2)],t:0,sp:0,last:V()};return root}
 function animate(m,dt,near){const u=m.u,moved=Math.hypot(m.position.x-u.last.x,m.position.z-u.last.z);u.last.copy(m.position);
  u.sp+=(Math.min(6,moved/dt)-u.sp)*Math.min(1,dt*5);u.t+=dt*(1.5+u.sp*2.2);const w=Math.sin(u.t),a=Math.min(1,u.sp/3);
@@ -54,7 +66,7 @@ const others={};
 const cv2=document.createElement("canvas");cv2.width=512;cv2.height=128;const tex=new THREE.CanvasTexture(cv2);
 const panel=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));panel.scale.set(1,.25,1);panel.position.set(0,.45,-1.4);cam.add(panel);
 let shown="";function hud(t){if(t==shown)return;shown=t;$("hud").textContent=t;const c=cv2.getContext("2d");c.clearRect(0,0,512,128);c.fillStyle="#e8e2c8";c.font="600 30px system-ui";c.textAlign="center";c.fillText(t,256,70);tex.needsUpdate=true}
-let pos={x:start[0],z:start[1]},vel=V(),yaw=Math.PI*1.5,noise=0,head=V(pos.x,1.1,pos.z),note="",noteEnd=0,state=null,placed=false,turned=false,ac,beat=0;
+let pos={x:start[0],z:start[1]},vel=V(),yaw=Math.PI/2,noise=0,head=V(pos.x,1.1,pos.z),note="",noteEnd=0,state=null,placed=false,turned=false,ac,beat=0;
 const arm=[{},{}],drags={},aim=[null,null];
 function tone(f,v,d){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 function wake(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
@@ -104,7 +116,7 @@ function makeApe(){const body=new THREE.Group(),fur=facet(save.color),pelt=facet
  part(.245,.245,.09,gear,0,-.82,.03,body,.75);soft(.1,.07,.03,brass,0,-.82,-.17,body);part(.23,.2,.18,fur,0,-.94,.03,body,.75);
  part(.13,.13,.5,brass,0,-.52,.36,body);part(.05,.05,.08,gear,0,-.23,.36,body);
  for(const k of[-1,1]){part(.11,.09,.28,fur,k*.16,-1.12,.02,body);soft(.17,.11,.25,gear,k*.16,-1.3,-.03,body)}
- const hands=[-1,1].map(side=>{const g=new THREE.Group();soft(.19,.1,.19,gear,0,0,0,g);soft(.17,.13,.07,brass,0,0,.12,g);for(const k of[-1,0,1])soft(.048,.07,.14,face,k*.063,-.02,-.15,g);soft(.06,.06,.11,face,-side*.13,-.01,-.04,g);scene.add(g);return g});
+ const hands=[-1,1].map(side=>{const g=new THREE.Group();g.scale.setScalar(.62);soft(.19,.1,.19,gear,0,0,0,g);soft(.17,.13,.07,brass,0,0,.12,g);for(const k of[-1,0,1])soft(.048,.07,.14,face,k*.063,-.02,-.15,g);soft(.06,.06,.11,face,-side*.13,-.01,-.04,g);scene.add(g);return g});
  const arms=[0,1,2,3].map(n=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(n%2?.11:.09,n%2?.08:.12,1,24),fur);scene.add(c);return c});
  scene.add(body);return{body,hands,arms,fur}}
 function dropApe(a){scene.remove(a.body,...a.hands,...a.arms)}
@@ -116,24 +128,24 @@ const own=makeApe(),hands=own.hands;own.body.visible=false;
 // Store map: a separate room far from the bunker
 const SX=-18,wall=(x,z)=>x<-2?!(x>SX&&z>0&&z<14):solid(x,z);
 box(16,1,14,skin("#8a6238","plank",6,5),SX+8,-.5,7);
-const paper=skin("#3d5a70","slab",5,2);[[8,0,16,.4],[8,14,16,.4],[16,1,.4,2],[16,10,.4,8],[0,2,.4,4],[0,12,.4,4]].forEach(([x,z,w,d])=>box(w,5,d,paper,SX+x,2.5,z));
+const paper=skin("#3d5a70","slab",5,2);[[8,0,16,.4],[8,14,16,.4],[16,1,.4,2],[0,2,.4,4],[0,12,.4,4]].forEach(([x,z,w,d])=>box(w,5,d,paper,SX+x,2.5,z));
 for(const x of[4,12]){const l=new THREE.PointLight(0xfff0d0,.9,16);l.position.set(SX+x,4,6);scene.add(l)}
 function bone(c,a,b){const d=b.clone().sub(a),n=d.length()||.01;c.position.copy(a).addScaledVector(d,.5);c.scale.y=n;c.quaternion.setFromUnitVectors(UP,d.divideScalar(n))}
 function pose(a,yaw){a.hands.forEach((h,i)=>{h.rotation.y=yaw;const k=i?1:-1,from=V(k*.36,-.3,.02).applyAxisAngle(UP,yaw).add(a.body.position),elbow=from.clone().add(h.position).multiplyScalar(.5).add(V(k*.18,-.08,.12).applyAxisAngle(UP,yaw));bone(a.arms[i*2],from,elbow);bone(a.arms[i*2+1],elbow,h.position)})}
 function dummy(x,z,hat,color){const a=makeApe();a.fur.color.set(color);a.body.position.set(x,1.7,z);a.body.rotation.y=Math.PI;a.hands.forEach((h,i)=>h.position.set(x+(i?-.55:.55),.9,z+.2));pose(a,Math.PI);const t=makeHat(hat);t.position.y=.25;a.body.add(t)}
 // Mirror: an opening in the wall with a reflected copy of you behind it
-const MX=SX;box(.4,1.8,4,paper,SX+16,4.1,4);label('SHOP',-1.6,3,4);box(.4,1.8,6,paper,MX,4.1,7);box(5,1,6,skin("#8a6238","plank",2,2),MX-2.5,-.5,7);box(.4,5,14,paper,MX-5,2.5,7);
+const MX=SX;box(.4,1.8,12,paper,SX+16,4.1,8);label('SHOP',-1.6,3,8);box(.4,1.8,6,paper,MX,4.1,7);box(5,1,6,skin("#8a6238","plank",2,2),MX-2.5,-.5,7);box(.4,5,14,paper,MX-5,2.5,7);
 for(const z of[4,10])box(.5,3.2,.2,mat(0xc59a3d),MX,1.6,z);box(.5,.2,6.2,mat(0xc59a3d),MX,3.2,7);
 const glass=new THREE.Mesh(new THREE.PlaneGeometry(6,3.2),new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:.1}));glass.rotation.y=Math.PI/2;glass.position.set(MX,1.6,7);scene.add(glass);
 label("MIRROR",MX+.3,3.6,7);
-const twin=makeApe();
+const twin=makeApe();[twin.body,...twin.hands,...twin.arms].forEach(o=>o.traverse(m=>{if(m.material)m.material.fog=false}));
 function mirror(){const on=pos.x<-2;twin.body.visible=on;[...twin.hands,...twin.arms].forEach(o=>o.visible=on);if(!on)return;
  twin.body.position.set(2*MX-head.x,head.y,head.z);twin.body.rotation.y=-yaw;twin.fur.color.set(save.color);
  twin.hands.forEach((h,i)=>{const p=hands[1-i].position;h.position.set(2*MX-p.x,p.y,p.z)});pose(twin,-yaw);
  if(twin.hat!==save.hat){twin.hat=save.hat;twin.body.remove(twin.top);twin.top=makeHat(save.hat);twin.top.position.y=.25;twin.body.add(twin.top)}}
 label("SUMP STORE",SX+8,3.8,1);
 HATS.forEach(([n,c],i)=>{const x=SX+2+i*2.4;dummy(x,2,i,COLORS[i]);pad(mat(0x6b4a2a),x,.55,3.4,()=>pick(i));label(c?`${n} ${c}`:n,x,2.7,2)});
-label("FREE COLORS",SX+14.6,2.2,9);COLORS.forEach((c,i)=>pad(glow(c),SX+15.2,.6,6.8+i*.7,()=>paint(c)));
+label("FREE COLORS",SX+8,1.5,13.4);COLORS.forEach((c,i)=>pad(glow(c),SX+2+i*1.3,.6,13.2,()=>paint(c)));
 // Voice: direct browser-to-browser audio, set up through the server
 let mic,meter,myId=0;const peers={};
 function peer(id){if(peers[id])return peers[id];const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]}),p=peers[id]={pc,audio:new Audio()};p.audio.autoplay=true;
@@ -168,7 +180,7 @@ function flat(dt){
 function vr(dt,frame){
  const ref=R.xr.getReferenceSpace(),pose=frame.getViewerPose(ref);if(!pose)return;
  const hp=pose.transform.position,o=pose.transform.orientation,local=()=>V(hp.x,hp.y,hp.z).applyAxisAngle(UP,rig.rotation.y);
- if(!placed){const l=local();rig.position.set(pos.x-l.x,-.5,pos.z-l.z);placed=true}
+ if(!placed){const l=local();rig.rotation.y+=Math.PI/2-Math.atan2(2*(o.w*o.y+o.x*o.z),1-2*(o.y*o.y+o.x*o.x))-rig.rotation.y;const l2=local();rig.position.set(pos.x-l2.x,-.5,pos.z-l2.z);placed=true}
  const boost=state&&state.it==state.you?1.3:1;let grip=false;const move=V();let touching=0,turn=0;
  for(const src of R.xr.getSession().inputSources){
   if(!src.gripSpace)continue;const i=src.handedness=="right"?1:0,g=frame.getPose(src.gripSpace,ref);if(!g)continue;
@@ -201,7 +213,7 @@ function vr(dt,frame){
 let then=0;
 R.setAnimationLoop((now,frame)=>{const dt=Math.max(.001,Math.min(.05,(now-then)/1000));then=now;
  if(frame&&R.xr.isPresenting)vr(dt,frame);else flat(dt);
- noise=Math.max(0,noise-.45*dt);lamp.position.copy(head);own.body.position.copy(head);own.fur.color.set(save.color);own.body.rotation.y=yaw;pose(own,yaw);if(R.xr.isPresenting)hands.forEach((h,i)=>aim[i]&&h.quaternion.copy(aim[i]));mirror();
+ noise=Math.max(0,noise-.45*dt);lamp.position.copy(head);mist.forEach((p,i)=>p.position.x=p.home+Math.sin(now/3000+i)*1.2);own.body.position.copy(head);own.fur.color.set(save.color);own.body.rotation.y=yaw;pose(own,yaw);if(R.xr.isPresenting)hands.forEach((h,i)=>aim[i]&&h.quaternion.copy(aim[i]));mirror();
  if(meter){meter.getByteTimeDomainData(wave);if(mic.getAudioTracks()[0].enabled&&wave.some(v=>Math.abs(v-128)>25))noise=Math.min(1,noise+dt*2)}
  for(const b of bits){if(b.position.y>.03){b.v.y-=12*dt;b.position.addScaledVector(b.v,dt)}else{b.position.y=.02;b.scale.set(2,.2,2)}}
  for(const q of pads){const on=hands.some(h=>h.position.distanceTo(q.b.position)<.45);if(on&&!q.on)q.go();q.on=on}
