@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sump Apes</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0;overflow:hidden;background:#06100f;color:#e8e2c8;font:16px system-ui,sans-serif}canvas{display:block;touch-action:none}
-#ui{position:fixed;left:16px;top:16px;right:16px}button{font:600 18px system-ui;padding:12px 24px;margin:8px 8px 0 0}</style></head><body>
-<div id="ui"><b id="hud">Connecting…</b><br>VR: push off the floor and walls with your hands. Right stick turns.<br>Screen: drag down with left or right mouse button.<br><button id="vr" hidden>Enter VR</button><button id="mic">Turn on voice</button><button id="mode">Switch mode</button><button id="hat">Hat</button><button id="fur">Fur</button> <label><input type="checkbox" id="gore" checked> Gore</label><div id="shop"></div></div>
+#shop button{min-width:44px;min-height:44px;font-size:15px}#ui{position:fixed;left:16px;top:16px;right:16px}button{font:600 18px system-ui;padding:12px 24px;margin:8px 8px 0 0}</style></head><body>
+<div id="ui"><b id="hud">Connecting…</b><br>VR: push off the floor and walls with your hands. Right stick turns.<br>Screen: drag down with left or right mouse button.<br><button id="vr" hidden>Enter VR</button><button id="mic">Turn on voice</button><button id="mode">Switch mode</button><button id="open">Shop</button> <label><input type="checkbox" id="gore" checked> Gore</label><div id="coins"></div><div id="shop" hidden></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/map.js"></script>
 <script>
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),$=id=>document.getElementById(id);
@@ -22,8 +22,7 @@ function makeBeast(){const beast=new THREE.Group();scene.add(beast);
 box(1.4,2.2,.9,mat(0x0c0f10),0,2,0,beast);box(.9,.8,.8,mat(0x0c0f10),0,3.4,0,beast);
 for(const s of[-1,1]){box(.35,2.8,.35,mat(0x0c0f10),s,1.5,0,beast);box(.18,.1,.05,glow(0xff5a3c),s*.2,3.5,.43,beast)}return beast}
 const beast=makeBeast(),killer=makeBeast();killer.scale.setScalar(.7);killer.visible=false;
-const fist=(p,c=0x6a4a35)=>box(.16,.14,.2,mat(c),0,-9,0,p);
-const hands=[fist(scene),fist(scene)],others={};
+const others={};
 // Text panel that also shows inside the headset
 const cv2=document.createElement("canvas");cv2.width=512;cv2.height=128;const tex=new THREE.CanvasTexture(cv2);
 const panel=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));panel.scale.set(1,.25,1);panel.position.set(0,.45,-1.4);cam.add(panel);
@@ -33,24 +32,59 @@ const arm=[{},{}],drags={};
 function tone(f,v,d){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
 function wake(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
 function spawn(){pos={x:start[0],z:start[1]};vel.set(0,0,0);placed=false;arm.forEach(a=>a.anchor=null)}
-// Store: coins and owned items are saved in this browser
-const SHOP={hat:[["No hat",0],["Cap",20,0x2266dd],["Horns",50,0xd8d0b0],["Crown",150,0xf2b632]],fur:[["Brown",0,0x9a6a45],["Moss",30,0x4f7a3a],["Blue",60,0x3a6ea8],["Pink",100,0xd9689a]]};
-let save={coins:0,own:["No hat","Brown"],hat:0,fur:0};try{Object.assign(save,JSON.parse(localStorage.getItem("apes")))}catch(e){}
+// Shop: hats cost coins, colors are free
+const HATS=[["No hat",0],["Cap",20],["Horns",50],["Crown",150],["Top hat",80],["Halo",120]];
+const COLORS=["#9a6a45","#2b2b30","#f0ece0","#d6453d","#e8892b","#f2d23a","#4f9a3a","#3a7bd5","#8a4fd0","#e06aa8"];
+let save={coins:0,own:["No hat"],hat:0,color:COLORS[0]};try{Object.assign(save,JSON.parse(localStorage.getItem("apes")))}catch(e){}
+const mine=mat(save.color);
+const ball=(r,m,x,y,z,p,sx=1,sy=1,sz=1)=>{const b=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m);b.position.set(x,y,z);b.scale.set(sx,sy,sz);p.add(b);return b};
+const tube=(a,b,h,m,y,p)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,16),m);c.position.y=y;p.add(c);return c};
+function makeHat(i){const g=new THREE.Group();
+ if(i==1){ball(.2,glow(0x2266dd),0,0,0,g,1,.6,1);box(.22,.03,.18,glow(0x2266dd),0,0,-.24,g)}
+ if(i==2)for(const k of[-1,1]){const c=tube(0,.06,.26,glow(0xd8d0b0),.08,g);c.position.x=k*.17;c.rotation.z=-k*.4}
+ if(i==3){tube(.18,.18,.09,glow(0xf2b632),.03,g);for(let n=0;n<6;n++){const c=tube(0,.04,.12,glow(0xf2b632),.13,g);c.position.x=Math.cos(n)*.15;c.position.z=Math.sin(n)*.15}}
+ if(i==4){tube(.27,.27,.03,glow(0x15151a),0,g);tube(.16,.16,.3,glow(0x15151a),.16,g);tube(.165,.165,.06,glow(0xc0302a),.05,g)}
+ if(i==5){const t=new THREE.Mesh(new THREE.TorusGeometry(.2,.03,8,24),glow(0xfff2a0));t.rotation.x=Math.PI/2;t.position.y=.14;g.add(t)}
+ return g}
 function keep(){try{localStorage.setItem("apes",JSON.stringify(save))}catch(e){}
- $("shop").textContent=`Coins: ${save.coins} · Hat: ${SHOP.hat[save.hat][0]} · Fur: ${SHOP.fur[save.fur][0]}`;hands.forEach(h=>h.material.color.set(SHOP.fur[save.fur][2]))}
+ mine.color.set(save.color);$("coins").textContent=`Coins: ${save.coins}`;
+ HATS.forEach(([n,c],i)=>$("h"+i).textContent=save.hat==i?`${n} (wearing)`:save.own.includes(n)?n:`${n}: ${c} coins`)}
 function say(t,ms=3000){note=t;noteEnd=performance.now()+ms}
-const view={hat:0,fur:0};
-// Each press shows the next item and buys it if you can afford it
-function browse(k){const i=view[k]=(view[k]+1)%SHOP[k].length,[n,cost]=SHOP[k][i];
- if(!save.own.includes(n)&&save.coins>=cost){save.coins-=cost;save.own.push(n)}
- if(save.own.includes(n)){save[k]=i;say("Wearing "+n)}else say(`${n} costs ${cost}. You have ${save.coins}`);keep()}
-keep();$("hat").onclick=()=>browse("hat");$("fur").onclick=()=>browse("fur");
+function pick(i){const[n,cost]=HATS[i];
+ if(!save.own.includes(n)){if(save.coins<cost)return say(`${n} costs ${cost}. You have ${save.coins}`);save.coins-=cost;save.own.push(n)}
+ save.hat=i;say("Wearing "+n);keep()}
+function paint(c){save.color=c;keep();say("New color")}
+const btn=(id,text,go)=>{const b=document.createElement("button");b.id=id;b.textContent=text;b.onclick=go;$("shop").append(b);return b};
+HATS.forEach((h,i)=>btn("h"+i,h[0],()=>pick(i)));
+$("shop").append(document.createElement("br"));
+COLORS.forEach((c,i)=>{btn("c"+i," ",()=>paint(c)).style.background=c});
+const any=document.createElement("input");any.type="color";any.value=save.color;any.oninput=()=>paint(any.value);$("shop").append(" Any color ",any);
+keep();$("open").onclick=()=>$("shop").hidden=!$("shop").hidden;
 const tx=o=>ws.readyState==1&&ws.send(JSON.stringify(o));$("mode").onclick=()=>tx({t:"mode"});
-const pads=[["MODE",4,()=>tx({t:"mode"})],["HAT",6,()=>browse("hat")],["FUR",8,()=>browse("fur")]].map(([n,x,go])=>{const b=box(.6,.6,.4,glow(0x8a4fd0),x,.8,2.4),c=document.createElement("canvas");c.width=128;c.height=64;const g=c.getContext("2d");g.fillStyle="#fff";g.font="bold 36px system-ui";g.textAlign="center";g.fillText(n,64,44);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(.8,.4,1);s.position.set(x,1.35,2.4);scene.add(s);return{b,go,on:false}});
+const pads=[];
+function label(t,x,y,z){const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getContext("2d");g.fillStyle="#fff";g.font="bold 34px system-ui";g.textAlign="center";g.fillText(t,128,44);const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));p.scale.set(1.4,.35,1);p.position.set(x,y,z);scene.add(p)}
+const pad=(m,x,y,z,go)=>pads.push({b:box(.5,.5,.5,m,x,y,z),go,on:false});
+// Shop wall: slap a block to buy or wear a hat, or to change color
+label("HAT SHOP",7,2.6,2.4);
+HATS.forEach(([n,c],i)=>{const x=3+i*1.8;pad(mat(0x6b4a2a),x,.55,2.4,()=>pick(i));const h=makeHat(i);h.scale.setScalar(1.6);h.position.set(x,1,2.4);scene.add(h);label(c?`${n} ${c}`:n,x,1.65,2.4)});
+label("FREE COLORS",2.5,1.7,7);COLORS.forEach((c,i)=>pad(glow(c),2.35,.6,3.2+i*.9,()=>paint(c)));
+pad(glow(0x8a4fd0),13.4,.7,6,()=>tx({t:"mode"}));label("GAME MODE",13.4,1.4,6);
+// Player model: rounded ape with stretchy arms
+function makeApe(){const body=new THREE.Group(),fur=mat(save.color),skin=mat(0xd9b38c),black=glow(0x08080a);
+ ball(.27,fur,0,0,0,body);ball(.17,skin,0,-.05,-.17,body,1.1,.85,.8);
+ for(const k of[-1,1]){ball(.09,fur,k*.27,.04,0,body);ball(.05,skin,k*.29,.04,-.04,body);ball(.055,glow(0xffffff),k*.09,.07,-.24,body);ball(.028,black,k*.09,.07,-.29,body);ball(.015,black,k*.035,-.02,-.31,body)}
+ box(.14,.018,.02,black,0,-.11,-.305,body);
+ ball(.33,fur,0,-.55,.04,body,1.1,1.15,.85);ball(.22,skin,0,-.58,-.18,body,1,1.1,.5);
+ for(const k of[-1,1])ball(.14,fur,k*.2,-.92,.02,body,1,.8,1.3);
+ const hands=[0,1].map(()=>{const g=new THREE.Group();ball(.13,skin,0,0,0,g,1,.7,1.1);for(const k of[-1,0,1])ball(.045,skin,k*.07,-.02,-.14,g);scene.add(g);return g});
+ const arms=hands.map(()=>{const a=box(.13,.13,1,fur,0,0,0,scene);return a});
+ scene.add(body);return{body,hands,arms,fur}}
+function dropApe(a){scene.remove(a.body,...a.hands,...a.arms)}
 // Cartoon gore: flying chunks and floor stains
 const bits=[];const red=glow(0x9e0b0b);
 function splat(x,z){if(!$("gore").checked)return;for(let i=0;i<40;i++){const b=box(.15,.15,.15,red,x,1,z);b.v=V(Math.random()*6-3,Math.random()*5,Math.random()*6-3);bits.push(b)}
  while(bits.length>200)scene.remove(bits.shift())}
+const hands=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),mine);m.scale.set(1,.75,1.15);scene.add(m);return m});
 // Voice: direct browser-to-browser audio, set up through the server
 let mic,meter,myId=0;const peers={};
 function peer(id){if(peers[id])return peers[id];const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]}),p=peers[id]={pc,audio:new Audio()};p.audio.autoplay=true;
@@ -69,7 +103,7 @@ const wave=new Uint8Array(512);
 const ws=new WebSocket((location.protocol=="https:"?"wss://":"ws://")+location.host+location.search);
 ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t=="state")state=m;if(m.t=="rtc")rtc(m.from,m.data);if(m.t=="coins"){save.coins+=m.n;keep()}if(m.t=="gore")splat(m.x,m.z);if(m.t=="spawn"){spawn();if(m.x!=null)pos={x:m.x,z:m.z};note=m.msg;noteEnd=performance.now()+4000;tone(90,.4,.7)}};
 ws.onclose=()=>{state=null;hud("Disconnected. Reload to rejoin.")};
-setInterval(()=>{if(ws.readyState==1)ws.send(JSON.stringify({x:head.x,y:head.y,z:head.z,yaw,noise,hat:save.hat,fur:save.fur,hands:hands.map(h=>h.position.toArray())}))},66);
+setInterval(()=>{if(ws.readyState==1)ws.send(JSON.stringify({x:head.x,y:head.y,z:head.z,yaw,noise,hat:save.hat,color:save.color,hands:hands.map(h=>h.position.toArray())}))},66);
 if(navigator.xr)navigator.xr.isSessionSupported("immersive-vr").then(ok=>$("vr").hidden=!ok);
 $("vr").onclick=async()=>{wake();const s=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor"]});placed=false;s.addEventListener("end",()=>{rig.position.set(0,0,0);rig.rotation.y=0;setTimeout(size,100)});await R.xr.setSession(s)};
 const el=R.domElement;el.oncontextmenu=e=>e.preventDefault();
@@ -93,16 +127,16 @@ function vr(dt,frame){
   // Arms are 1.6x longer than real, so the floor is in reach
   const p=g.transform.position,w=V(p.x-hp.x,p.y-hp.y,p.z-hp.z).multiplyScalar(1.6).applyAxisAngle(UP,rig.rotation.y).add(local()).add(rig.position);
   hands[i].position.copy(w);const a=arm[i];
-  if(w.y<.07||solid(w.x,w.z)){
+  if(w.y<.02||solid(w.x,w.z)){
    if(!a.anchor){a.anchor=w.clone();const hit=Math.min(1,vel.length()/6);noise=Math.min(1,noise+hit*.3);if(hit>.2)tone(70,hit*.4,.15)}
-   const d=a.anchor.clone().sub(w);if(d.length()>1)a.anchor=null;else{move.add(d.multiplyScalar(boost));touching++}
+   const d=a.anchor.clone().sub(w);if(d.length()>.7||d.y<-.02)a.anchor=null;else{move.add(d.multiplyScalar(boost));touching++}
   }else a.anchor=null}
- if(touching){move.divideScalar(touching);vel.copy(move).divideScalar(dt).clampLength(0,7);noise=Math.min(1,noise+Math.max(0,vel.length()-2.5)*dt*.5)}
+ if(touching){move.divideScalar(touching);move.y=Math.max(0,move.y);vel.copy(move).divideScalar(dt).multiplyScalar(1.1).clampLength(0,8);noise=Math.min(1,noise+Math.max(0,vel.length()-2.5)*dt*.5)}
  else{vel.y-=9.8*dt;move.copy(vel).multiplyScalar(dt)}
  const h=local().add(rig.position);
  if(!blocked(h.x+move.x,h.z,.3))rig.position.x+=move.x;else vel.x=0;
  if(!blocked(h.x,h.z+move.z,.3))rig.position.z+=move.z;else vel.z=0;
- rig.position.y=Math.min(2,rig.position.y+move.y);if(rig.position.y<-.5){rig.position.y=-.5;vel.y=0;const f=Math.exp(-4*dt);vel.x*=f;vel.z*=f}
+ rig.position.y=Math.min(2,rig.position.y+move.y);if(rig.position.y<-.5){rig.position.y=-.5;vel.y=0;const f=Math.exp(-2*dt);vel.x*=f;vel.z*=f}
  if(Math.abs(turn)>.7&&!turned){const before=local();rig.rotation.y-=Math.sign(turn)*Math.PI/6;rig.position.add(before.sub(local()))}turned=Math.abs(turn)>.7;
  head.copy(local().add(rig.position));pos={x:head.x,z:head.z};
  yaw=Math.atan2(2*(o.w*o.y+o.x*o.z),1-2*(o.y*o.y+o.x*o.x))+rig.rotation.y}
@@ -116,12 +150,13 @@ R.setAnimationLoop((now,frame)=>{const dt=Math.max(.001,Math.min(.05,(now-then)/
  if(state){const me=state.players.find(p=>p.id==state.you),m=state.mon;
   state.bars.forEach((b,i)=>bars[i].visible=!!b);myId=state.you;const chase=state.mode=="hunt";beast.visible=chase;killer.visible=false;beast.position.set(m.x,0,m.z);beast.rotation.y=m.yaw||0;
   const seen={};for(const p of state.players){if(p.id==state.you)continue;seen[p.id]=1;if(mic)peer(p.id);const v=peers[p.id];if(v)v.audio.volume=Math.max(.1,1-Math.hypot(p.x-head.x,p.z-head.z)/30);
-   let a=others[p.id];if(!a){a=others[p.id]={body:new THREE.Group(),hands:[fist(scene,0x9a6a45),fist(scene,0x9a6a45)]};box(.5,.45,.45,mat(0x9a6a45),0,0,0,a.body);box(.55,.6,.35,mat(0x7a5238),0,-.55,0,a.body);for(const s of[-1,1])box(.08,.06,.03,glow(0xffffff),s*.11,.05,-.24,a.body);scene.add(a.body)}
-   a.body.position.set(p.x,p.y,p.z);a.body.rotation.y=p.yaw;a.hands.forEach((h,i)=>h.position.fromArray(p.hands[i]));
-   const col=(SHOP.fur[p.fur]||SHOP.fur[0])[2];a.body.children[0].material.color.set(col);a.hands.forEach(h=>h.material.color.set(col));
-   if(a.hat!==p.hat){a.hat=p.hat;a.body.remove(a.top);const h=SHOP.hat[p.hat];if(p.hat&&h){a.top=new THREE.Group();a.body.add(a.top);if(p.hat==2)for(const s of[-1,1])box(.08,.25,.08,glow(h[2]),s*.2,.35,0,a.top);else box(.4,p.hat==3?.2:.12,.4,glow(h[2]),0,.3,0,a.top)}}
-   const it=p.id==state.it;a.body.visible=!it&&!p.out;a.hands.forEach(h=>h.visible=!p.out);if(it){killer.visible=true;killer.position.set(p.x,p.y-2.4,p.z);killer.rotation.y=p.yaw+Math.PI}}
-  for(const id in others)if(!seen[id]){scene.remove(others[id].body,...others[id].hands);delete others[id];if(peers[id]){peers[id].pc.close();delete peers[id]}}
+   const a=others[p.id]||(others[p.id]=makeApe());
+   a.body.position.set(p.x,p.y,p.z);a.body.rotation.y=p.yaw;a.fur.color.set(p.color||COLORS[0]);
+   a.hands.forEach((h,i)=>{h.position.fromArray(p.hands[i]);h.rotation.y=p.yaw;
+    const from=V(i?.3:-.3,-.38,0).applyAxisAngle(UP,p.yaw).add(a.body.position),arm=a.arms[i];arm.position.copy(from).add(h.position).multiplyScalar(.5);arm.scale.z=Math.max(.01,from.distanceTo(h.position));arm.lookAt(h.position)});
+   if(a.hat!==p.hat){a.hat=p.hat;a.body.remove(a.top);a.top=makeHat(p.hat);a.top.position.y=.25;a.body.add(a.top)}
+   const it=p.id==state.it;a.body.visible=!it&&!p.out;[...a.hands,...a.arms].forEach(h=>h.visible=!p.out&&!it);if(it){killer.visible=true;killer.position.set(p.x,p.y-2.4,p.z);killer.rotation.y=p.yaw+Math.PI}}
+  for(const id in others)if(!seen[id]){dropApe(others[id]);delete others[id];if(peers[id]){peers[id].pc.close();delete peers[id]}}
   const foe=chase?beast:killer;const dist=foe.visible?Math.hypot(head.x-foe.position.x,head.z-foe.position.z):99;beat-=dt;if(dist<18&&beat<=0){tone(48,.5*(1-dist/18),.2);beat=.25+dist/20}
   hud(state.won?state.result:now<noteEnd?note.replace(/^\d+ is/,"Someone is"):!chase?(state.it?`${state.it==state.you?"HUNT THEM":"RUN"} · ${state.left}s`:"Monster mode needs 2 players"):`Banked ${state.banked}/5 · carrying ${me?me.carry:0} · ${state.players.length} apes${noise>.35?" · TOO LOUD":""}`)}
  R.render(scene,cam)});
