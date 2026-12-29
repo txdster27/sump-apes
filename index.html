@@ -6,11 +6,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="/map.js"></script>
 <script>
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),$=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x030506);scene.fog=new THREE.Fog(0x030506,1.5,19);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x4a4426);scene.fog=new THREE.Fog(0x4a4426,8,48);
 const rig=new THREE.Group(),cam=new THREE.PerspectiveCamera(75,1,.05,60);cam.rotation.order="YXZ";rig.add(cam);scene.add(rig);
-const R=new THREE.WebGLRenderer({antialias:true});R.xr.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.prepend(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true});R.xr.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;document.body.prepend(R.domElement);
 function size(){if(R.xr.isPresenting)return;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",size);size();
-scene.add(new THREE.AmbientLight(0x2a3a46,.2));
+scene.add(new THREE.AmbientLight(0x6a6450,.45));
 const lamp=new THREE.PointLight(0xffe6b0,1.2,22);scene.add(lamp);
 const mat=c=>new THREE.MeshLambertMaterial({color:c}),glow=c=>new THREE.MeshBasicMaterial({color:c});
 function box(w,h,d,m,x,y,z,p=scene){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b}
@@ -28,9 +28,9 @@ function skin(base,kind,rx=1,ry=1){const c=document.createElement("canvas");c.wi
  const normalMap=make((x,y)=>{const n=V((H(x-1,y)-H(x+1,y))/45,(H(x,y+1)-H(x,y-1))/45,1).normalize();return[n.x*127+128,n.y*127+128,n.z*127+128]});
  const roughnessMap=make((x,y)=>{const r=150+H(x,y)*.7;return[r,r,r]});
  return new THREE.MeshStandardMaterial({map:t,normalMap,roughnessMap,roughness:1,metalness:0})}
-const ground=skin("#5b5a50","slab",15,15);box(60,1,60,ground,28,-.5,28);
-const stone=["#7d7c72","#73746c","#85827a"].map(c=>skin(c,"maze",1,2)),slime=skin("#566f4c","maze",1,2),slip=(x,z)=>x>-2&&solid(x,z)&&(Math.round(x/S)+Math.round(z/S))%3==0,rust=mat(0x5d5a50);
-find("#").forEach(([x,z],i)=>{box(S,10,S,slip(x,z)?slime:stone[i%3],x,5,z);box(S+.3,.5,S+.3,rust,x,10.2,z)});
+const ground=skin("#a39660","none",30,30);box(60,1,60,ground,28,-.5,28);
+const stone=["#c2b25e","#bdad5b","#c6b663"].map(c=>skin(c,"none",2,2)),slime=skin("#7d7a3a","slab",2,2),slip=(x,z)=>x>-2&&solid(x,z)&&(Math.round(x/S)+Math.round(z/S))%3==0,rust=mat(0x5d5a50);
+find("#").forEach(([x,z],i)=>{box(S,5,S,slip(x,z)?slime:stone[i%3],x,2.5,z)});
 const sun=new THREE.DirectionalLight(0x8fa8c8,.15);sun.position.set(20,40,10);scene.add(sun);
 const puff=(inner,outer)=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),d=g.createRadialGradient(32,32,0,32,32,32);d.addColorStop(0,inner);d.addColorStop(1,outer);g.fillStyle=d;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)};
 const mistMat=new THREE.SpriteMaterial({map:puff("#54666c66","#54666c00"),depthWrite:false});
@@ -104,15 +104,16 @@ function refine(pos,idx){const P=[],I=[],mid={};for(let i=0;i<pos.length;i+=3)P.
  let Q=P;for(const l of[.5,-.53])Q=Q.map((p,i)=>near[i].size?p.map((v,j)=>{let t=0;for(const n of near[i])t+=Q[n][j];return v+l*(t/near[i].size-v)}):p);
  return[Q.flat(),I]}
 function shape(n,m){const key=n+m;if(!cache[key]){const[p,i]=MODEL[n][m],g=new THREE.BufferGeometry();let pos=Array.from(new Int16Array(unpack(p)),v=>v/8000),idx=Array.from(new Uint16Array(unpack(i)));if(n=="body"&&m!="eyes")[pos,idx]=refine(pos,idx);
+  if(n=="body")for(let k=0;k<pos.length;k+=3){const y=pos[k+1];if(y>-.25)continue;const hump=Math.exp(-(((y+.55)/.25)**2));pos[k]*=1+.3*hump;if(pos[k+2]>0)pos[k+2]*=1+.55*hump}
   g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-  const tone=[];for(let k=0;k<pos.length/3;k++){const t=m=="fur"?.65+Math.random()*.5:.9+Math.random()*.15;tone.push(t,t,t)}g.setAttribute("color",new THREE.Float32BufferAttribute(tone,3));cache[key]=g}return cache[key]}
+  const tone=[];for(let k=0;k<pos.length/3;k++){const t=m=="fur"?.85+Math.random()*.25:.93+Math.random()*.1;tone.push(t,t,t)}g.setAttribute("color",new THREE.Float32BufferAttribute(tone,3));cache[key]=g}return cache[key]}
 function makeApe(){const body=new THREE.Group(),tint=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85,side:THREE.DoubleSide,vertexColors:true}),fur=tint(save.color),mats={fur,skin:tint(0xc9a184),eyes:tint(0x050505)};
  const build=(n,p)=>{for(const m in MODEL[n])p.add(new THREE.Mesh(shape(n,m),mats[m]));return p};
  build("body",body);
  for(const k of[-1,1])for(const[r,c,z,rough]of[[.052,0xa89488,-.272,.15],[.024,0x4a1206,-.318,.1],[.016,0x020202,-.342,.05]]){const e=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),new THREE.MeshStandardMaterial({color:c,roughness:rough}));e.position.set(k*.098,.07,z);body.add(e)}
  const glint=new THREE.MeshBasicMaterial({color:0xffffff});for(const k of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.006,8,8),glint);e.position.set(k*.098+.012,.082,-.357);body.add(e)}
  const hands=[0,1].map(i=>{const g=build("hand"+i,new THREE.Group());g.scale.setScalar(.7);scene.add(g);return g});
- const arms=["upper","fore","upper","fore"].map(n=>{const g=build(n,new THREE.Group());scene.add(g);return g});
+ const arms=["upper","fore","upper","fore"].map(n=>{const g=build(n,new THREE.Group());g.children.forEach(c=>c.scale.set(1.4,1,1.4));scene.add(g);return g});
  scene.add(body);return{body,hands,arms,fur}}
 // Monster: the player model, enlarged, with fangs, claws and blood
 function bloodied(geo,base){const g=geo.clone(),p=g.attributes.position,c=[],red=new THREE.Color(0x7a0303),dark=new THREE.Color(base);g.computeBoundingBox();const b=g.boundingBox;
@@ -180,7 +181,7 @@ HATS.forEach(([n,c],i)=>{const x=SX+2+i*2.4;dummy(x,2,i,COLORS[i]);pad(mat(0x6b4
 label("FREE COLORS",SX+8,1.5,13.4);COLORS.forEach((c,i)=>pad(glow(c),SX+2+i*1.3,.6,13.2,()=>paint(c)));
 // Each lamp sits on the face of a wall next to its square
 const sides=(x,z)=>[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>solid(x+a*S,z+b*S)&&x+a*S>=0);
-const sconces=find(".").filter(([x,z])=>x>0&&sides(x,z).length).filter((c,i)=>i%6==1).map(([x,z])=>{const[a,b]=sides(x,z)[0];return[x+a*1.65,z+b*1.65,a,b]});
+const sconces=find(".").filter(([x,z])=>x>0&&sides(x,z).length).filter(()=>false).map(([x,z])=>{const[a,b]=sides(x,z)[0];return[x+a*1.65,z+b*1.65,a,b]});
 // Glow and light shafts are drawn with additive shapes, which also work in VR
 const glowMat=(c,o)=>new THREE.SpriteMaterial({map:puff(c,"#00000000"),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:o});
 const flames=[];function bloom(x,y,z,size,c="#ffb45a",p=scene){const q=new THREE.Sprite(glowMat(c,.8));if(c=="#ffb45a")flames.push(q);q.position.set(x,y,z);q.scale.set(size,size,1);p.add(q)}
@@ -192,32 +193,10 @@ sconces.forEach(([x,z,a,b],i)=>{const arm=box(a?.4:.1,.1,b?.4:.1,iron,x+a*.17,3.
  const cone=new THREE.Mesh(new THREE.ConeGeometry(1.1,3,24,1,true),shaft);cone.position.set(x,1.6,z);scene.add(cone);
  const spot=new THREE.Mesh(new THREE.PlaneGeometry(3,3),pool);spot.rotation.x=-Math.PI/2;spot.position.set(x,.03,z);scene.add(spot);
  if(i%3==0){const l=new THREE.PointLight(0xffa850,.7,11);l.position.set(x-a*.3,3,z-b*.3);scene.add(l)}});
-// Pipes and vines fixed flat against the wall faces
 const faces=[];find(".").forEach(([x,z])=>{if(x>0)sides(x,z).forEach(([a,b])=>faces.push([x+a*1.9,z+b*1.9,a,b]))});
-const metal=new THREE.MeshStandardMaterial({color:0x6e4a32,metalness:.6,roughness:.5}),stem=mat(0x25391c),leaves=[];
-faces.forEach(([x,z,a,b],n)=>{const along=V(b?1:0,0,a?1:0),at=(t,y,out=0)=>V(x,y,z).addScaledVector(along,t).add(V(-a*out,0,-b*out));
- const rod=(r,len,m,p,dir)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),m);c.position.copy(p);c.quaternion.setFromUnitVectors(UP,dir);scene.add(c)};
- if(n%4==1){const y=1.9+n%3*.9;rod(.11,4,metal,at(0,y,.16),along);for(const t of[-1.4,1.4])rod(.16,.14,iron,at(t,y,.16),along);if(n%8==1)rod(.09,y,metal,at(.6,y/2,.16),UP)}
- if(n%3==0)for(let v=0;v<2;v++){const t=Math.random()*3-1.5,low=1+Math.random()*3,pts=[];for(let y=8.8;y>low;y-=.9)pts.push(at(t+Math.sin(y*2+v)*.25,y,.09));
-  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.035,6),stem));
-  for(let y=low;y<8.6;y+=.22)leaves.push([at(t+Math.sin(y*2+v)*.25+Math.random()*.3-.15,y,.15),a,b])}});
-const foliage=new THREE.InstancedMesh(new THREE.CircleGeometry(.13,7),new THREE.MeshLambertMaterial({color:0x4d7434,side:THREE.DoubleSide}),leaves.length),dot=new THREE.Object3D();
-const rock=new THREE.BoxGeometry(1,1,1,2,2,2),rp=rock.attributes.position,uv=rock.attributes.uv,noise3=(x,y,z,k)=>{const v=Math.sin(x*12.9+y*78.2+z*37.7+k)*43758.5;return v-Math.floor(v)-.5};
-for(let i=0;i<rp.count;i++){const x=rp.getX(i),y=rp.getY(i),z=rp.getZ(i);rp.setXYZ(i,x+noise3(x,y,z,1)*.18,y+noise3(x,y,z,2)*.22,z+noise3(x,y,z,3)*.3);uv.setXY(i,uv.getX(i)*.3,uv.getY(i)*.12)}rock.computeVertexNormals();
-const blocks=find("#"),lots=[[],[],[],[]];
-faces.forEach(([x,z,a,b])=>{const wx=x+a*2.1,wz=z+b*2.1,m=slip(wx,wz)?3:Math.max(0,blocks.findIndex(q=>q[0]==Math.round(wx/S)*S&&q[1]==Math.round(wz/S)*S))%3;
- for(let row=0;row<10;row++)for(let t=-1.5+(row%2)*.5;t<1.7;t+=1.05){if(Math.random()<.3)continue;const d=.05+Math.random()*.08;
-  dot.position.set(x+a*(.1-d/2)+(b?t:0),.4+row*.74,z+b*(.1-d/2)+(a?t:0));dot.rotation.set(0,a?Math.PI/2:0,(Math.random()-.5)*.09);dot.scale.set(.7+Math.random()*.3,.45+Math.random()*.22,d+.04);dot.updateMatrix();lots[m].push(dot.matrix.clone())}});
-[...stone,slime].forEach((m,i)=>{const q=new THREE.InstancedMesh(rock,m,lots[i].length);lots[i].forEach((t,n)=>q.setMatrixAt(n,t));scene.add(q)});
-leaves.forEach(([p,a,b],i)=>{dot.position.copy(p);dot.rotation.set(Math.random()*.8-.4,Math.atan2(-a,-b)+Math.random()*.8-.4,Math.random()*6);dot.scale.set(.6+Math.random()*.7,1,1);dot.updateMatrix();foliage.setMatrixAt(i,dot.matrix)});scene.add(foliage);
 bloom(start[0],.3,start[1],3,"#40ffc0");bars.forEach(b=>bloom(0,0,0,1.5,"#ffc830",b));
 for(const x of[3,8,13]){const l=new THREE.PointLight(0xfff2dc,.5,14);l.position.set(SX+x,4.2,9);scene.add(l);box(1.4,.08,.5,glow(0xfff6e0),SX+x,4.6,9);bloom(SX+x,4.55,9,1,"#998866")}
 scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.material&&o.getWorldPosition(V()).x<-2){o.material=o.material.clone();o.material.fog=false}});
-// Photographed CC0 textures from polyhaven.com. If they can't load, the generated ones stay
-function photo(mat,name,rx,ry,tint){const old=mat.map,load=kind=>new Promise((ok,no)=>new THREE.TextureLoader().load(`https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/${name}/${name}_${kind}_1k.jpg`,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;ok(t)},undefined,no));
- Promise.all(["diff","nor_gl","rough"].map(load)).then(([map,normalMap,roughnessMap])=>scene.traverse(o=>{const m=o.material;if(m&&m.map===old){Object.assign(m,{map,normalMap,roughnessMap});m.color.set(tint);m.needsUpdate=true}})).catch(()=>console.warn("Photo texture failed: "+name))}
-photo(stone[0],"medieval_blocks_03",2,4,0xbbbbbb);photo(stone[1],"stone_wall",2,4,0xaaaaaa);photo(stone[2],"medieval_blocks_03",2,4,0x999999);
-photo(slime,"rock_wall_05",2,4,0x8fb580);photo(ground,"stone_wall",20,20,0x777777);
 const paint2=draw=>{const c=document.createElement("canvas");c.width=c.height=256;draw(c.getContext("2d"));return new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,roughness:.25})};
 const blob=(g,x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()};
 const splats=[0,1,2].map(()=>paint2(g=>{g.fillStyle="#3d0303dd";for(let i=0;i<45;i++){const a=Math.random()*7,d=Math.random()**2*100;blob(g,128+Math.cos(a)*d,100+Math.sin(a)*d*.7,2+Math.random()*(26-d/5))}
@@ -226,9 +205,20 @@ const prints=paint2(g=>{g.fillStyle="#4a0505cc";for(const[px,py]of[[70,80],[170,
 const decal=(m,size,x,y,z,rx,ry,rz=0)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(size,size),m);q.position.set(x,y,z);q.rotation.set(rx,ry,rz);scene.add(q)};
 faces.forEach(([x,z,a,b],n)=>{if(n%7==2)decal(n%3?splats[n%3]:prints,1.6+Math.random(),x-a*.08,1+Math.random()*1.4,z-b*.08,0,Math.atan2(-a,-b))});
 const ivory=facet(0x9d9278),socket=glow(0x050303);
-find(".").forEach(([x,z],n)=>{if(x<=0||n%5!=3)return;decal(splats[n%3],2+Math.random()*1.5,x,.02+Math.random()*.01,z,-Math.PI/2,0,Math.random()*7);
+find(".").forEach(([x,z],n)=>{return;decal(splats[n%3],2+Math.random()*1.5,x,.02+Math.random()*.01,z,-Math.PI/2,0,Math.random()*7);
  for(let i=0;i<5;i++){const bx=x+Math.random()*2-1,bz=z+Math.random()*2-1,b=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.5+Math.random()*.3,8),ivory);b.position.set(bx,.05,bz);b.rotation.set(Math.PI/2,0,Math.random()*3);scene.add(b);for(const e of[-1,1]){const k=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),ivory);k.position.set(0,e*b.geometry.parameters.height/2,0);b.add(k)}}
  if(n%10==3){const skull=new THREE.Group(),dome=new THREE.Mesh(new THREE.SphereGeometry(.18,16,12),ivory);skull.add(dome);soft(.18,.11,.14,ivory,0,-.14,.06,skull);for(const k of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.048,8,8),socket);e.position.set(k*.065,-.01,.155);skull.add(e)}skull.position.set(x,.19,z);skull.rotation.set(-.2,Math.random()*7,.3);scene.add(skull)}});
+scene.add(new THREE.HemisphereLight(0xfff2c4,0x7a6c40,.6));mistMat.visible=false;
+const tiles=document.createElement("canvas");tiles.width=tiles.height=256;{const g=tiles.getContext("2d");g.fillStyle="#cfcab0";g.fillRect(0,0,256,256);for(let i=0;i<2500;i++){g.fillStyle="#0001";g.fillRect(Math.random()*256,Math.random()*256,3,3)}g.fillStyle="#7c7860";g.fillRect(0,0,256,5);g.fillRect(0,0,5,256)}
+const tileMap=new THREE.CanvasTexture(tiles);tileMap.wrapS=tileMap.wrapT=THREE.RepeatWrapping;tileMap.repeat.set(38,30);
+const roof=new THREE.Mesh(new THREE.PlaneGeometry(76,60),new THREE.MeshLambertMaterial({map:tileMap,emissive:0x2a281c}));roof.rotation.x=Math.PI/2;roof.position.set(20,5,28);scene.add(roof);
+find(".").forEach(([x,z],i)=>{if(x>0&&i%2==0){box(1.8,.04,.9,glow(0xfffbe6),x,4.97,z)}});
+// Furniture pushed against the walls
+const wood=mat(0x7a5026),cloth=mat(0x5d7f86);
+faces.forEach(([x,z,a,b],n)=>{if(n%9!=4)return;const g=new THREE.Group();g.position.set(x-a*.35,0,z-b*.35);g.rotation.y=Math.atan2(-a,-b);scene.add(g);const k=n%3;
+ if(k==0){box(.6,.08,.6,wood,0,.6,0,g);box(.6,.7,.07,wood,0,1,-.27,g);for(const p of[-.25,.25])for(const q of[-.25,.25])box(.07,.6,.07,wood,p,.3,q,g)}
+ if(k==1){box(1.3,1.1,.5,wood,0,.55,0,g);for(const y of[.25,.55,.85]){box(1.2,.02,.02,iron,0,y+.14,.26,g);box(.2,.05,.04,iron,0,y,.27,g)}}
+ if(k==2){box(1.8,.35,.7,cloth,0,.35,0,g);box(1.8,.6,.2,cloth,0,.8,-.3,g);for(const p of[-.85,.85])box(.2,.4,.7,cloth,p,.65,0,g)}});
 // Volumetric fog: each pixel adds up the lamp light scattered by the air between it and your eye
 const lamps=sconces.slice(0,10).map(q=>V(q[0],3.1,q[1]));while(lamps.length<10)lamps.push(V(0,-99,0));
 const air={lampPos:{value:lamps},airTime:{value:0}};
@@ -239,7 +229,6 @@ function thicken(sh){Object.assign(sh.uniforms,air);
  for(int i=0;i<10;i++){vec3 q=lampPos[i]-cameraPosition;float b=dot(q,ray);float h=sqrt(max(dot(q,q)-b*b,0.04));scatter+=(atan((len-b)/h)+atan(b/h))/h*exp(-length(q)*0.08);}
  vec3 mid=cameraPosition+ray*min(len,8.0)*0.5;float swirl=0.75+0.25*sin(mid.x*0.7+airTime)*sin(mid.z*0.6-airTime*0.7);
  gl_FragColor.rgb+=vec3(1.0,0.62,0.3)*scatter*0.045*swirl;`)}
-const done=new Set();scene.traverse(o=>{const m=o.material;if(o.isMesh&&m&&m.fog&&!done.has(m)){done.add(m);m.onBeforeCompile=thicken;m.needsUpdate=true}});
 // True bloom for flat screens. The headset keeps the soft glows, which cost far less
 let composer;(async()=>{const base="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/";
  for(const n of["shaders/CopyShader","shaders/LuminosityHighPassShader","postprocessing/EffectComposer","postprocessing/RenderPass","postprocessing/ShaderPass","postprocessing/UnrealBloomPass"])
